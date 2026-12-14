@@ -221,14 +221,17 @@ function broadcast(){
 function viewFor(pid){
   const g=S.game,end=g.phase==="end";
   return{code:g.code,phase:g.phase,round:g.round,places:g.places,catastrophe:g.catastrophe,survivors:g.survivors,bunker:g.bunker,me:pid,
-    candidates:g.candidates,tied:g.tied,lastExcluded:g.lastExcluded,timerEnd:g.timerEnd,hostNow:Date.now(),lastTally:g.lastTally,hostPlays:g.hostPlays,
+    candidates:g.candidates,tied:g.tied,lastExcluded:g.lastExcluded,lastExcludedAll:g.lastExcludedAll||null,startCount:g.startCount||g.players.length,timerEnd:g.timerEnd,hostNow:Date.now(),lastTally:g.lastTally,hostPlays:g.hostPlays,
     log:g.log.slice(-40),
     players:g.players.map(p=>({id:p.id,name:p.name,isHost:p.isHost,alive:p.alive,connected:p.isHost?true:p.connected,
       voted:g.phase==="vote"?!!p.vote:false,myVote:p.id===pid?p.vote:null,revealed:p.revealed,
       cards:p.cards?KEYS.map(([k])=>{const c=p.cards[k];return(p.id===pid||c.revealed||end)?{k,text:c.text,revealed:c.revealed}:{k,revealed:false}}):null,
       specials:p.id===pid||end?p.specials:p.specials.filter(s=>s.used)}))};
 }
-function revealLimit(){return S.game.round===1?2:1}
+// скільки карт відкривати в раунді залежно від кількості гравців на старті
+function revealPlan(n){if(n<=6)return[3,3,2];if(n<=8)return[3,2,2];if(n<=10)return[3,2,1];if(n<=12)return[2,2,1];return[2,1,1]}
+function revealCount(round,n){return revealPlan(n)[round-1]||1}
+function revealLimit(){return revealCount(S.game.round,S.game.startCount||S.game.players.length)}
 function hostHandle(pid,msg){
   const g=S.game,p=gp(pid);if(!p)return;
   const fail=m=>{if(pid===S.me.id)toast(m);else{const c=S.conns[pid];c&&c.send({t:"error",m})}};
@@ -265,12 +268,16 @@ const H={
     g.places=Math.min(g.places,g.players.length-1);
     const c=pick(D.catastrophes);g.catastrophe={name:c[0],desc:c[1]};g.survivors=1+rnd(25);g.bunker=genBunker();
     dealCards(g.players);g.players.forEach(p=>{p.alive=true;p.vote=null;p.revealed=0});
-    g.round=1;g.phase="reveal";g.log=[];log(`Катастрофа: ${g.catastrophe.name}. Місць у бункері: ${g.places}. Раунд 1 — кожен відкриває «Професію» та ще одну карту.`);
+    g.startCount=g.players.length;g.round=1;g.phase="reveal";g.log=[];const rc=revealCount(1,g.startCount);log(`Катастрофа: ${g.catastrophe.name}. Місць у бункері: ${g.places}. Раунд 1 — кожен відкриває «Професію» та ще ${rc-1} ${rc-1===1?"карту":"карти"}.`);
     hostChanged();
   },
   toVote(){const g=S.game;g.phase="vote";g.candidates=null;g.tied=null;g.players.forEach(p=>p.vote=null);log(`Раунд ${g.round}: голосування! Оберіть, кого вигнати.`);hostChanged()},
   tally(){tally()},
-  nextRound(){const g=S.game;g.round++;g.phase="reveal";g.candidates=null;g.tied=null;g.lastExcluded=null;g.lastTally=null;g.players.forEach(p=>{p.vote=null;p.revealed=0});log(`Раунд ${g.round}: кожен відкриває ще одну карту.`);hostChanged()},
+  nextRound(){const g=S.game;g.round++;g.phase="reveal";g.candidates=null;g.tied=null;g.lastExcluded=null;g.lastExcludedAll=null;g.lastTally=null;g.players.forEach(p=>{p.vote=null;p.revealed=0});const rc=revealLimit();log(`Раунд ${g.round}: кожен відкриває ${rc} ${rc===1?"карту":"карти"}.`);hostChanged()},
+  excludeAll(){const ids=(S.game.tied||[]).slice();if(!ids.length)return;
+    if(alive().length-ids.length<S.game.places)return toast(`Не можна: після цього в грі залишиться менше людей, ніж місць у бункері (${S.game.places}). Переголосуйте або виженіть одного.`);ids.forEach(id=>{const p=gp(id);if(p){p.alive=false;KEYS.forEach(([k])=>p.cards&&(p.cards[k].revealed=true));log(`🚪 ${p.name} вигнано з бункера. Усі його карти відкрито.`)}});
+    const g=S.game;g.lastExcluded=ids[0];g.lastExcludedAll=ids;g.candidates=null;g.tied=null;g.players.forEach(x=>x.vote=null);if(alive().length<=g.places)return endGame();g.phase="result";hostChanged()},
+  nobody(){const g=S.game;g.tied=null;g.candidates=null;g.lastExcluded=null;g.lastExcludedAll=null;g.players.forEach(x=>x.vote=null);log("Голосування закрито без вигнання.");g.phase="result";hostChanged()},
   revote(){const g=S.game;g.candidates=g.tied.slice();g.tied=null;g.phase="vote";g.players.forEach(p=>p.vote=null);log(`Переголосування між: ${g.candidates.map(id=>gp(id).name).join(", ")}`);hostChanged()},
   exclude(id){exclude(id)},
   restore(id){const p=gp(id);if(!p)return;p.alive=true;if(S.game.phase==="end")S.game.phase="result";log(`Ведучий повертає ${p.name} у гру`);hostChanged()},
@@ -290,9 +297,12 @@ const H={
 };
 function hostSelf(){return{id:S.me.id,name:S.me.name,isHost:true,alive:true,connected:true,cards:null,specials:[],vote:null,revealed:0}}
 function tally(){
-  const g=S.game,cnt={};alive().forEach(p=>{if(p.vote)cnt[p.vote]=(cnt[p.vote]||0)+1});
+  const g=S.game,cnt={};
+  if(!alive().some(p=>p.vote)){toast("Ще ніхто не проголосував.");return}
+  const silent=[];
+  alive().forEach(p=>{let t=p.vote;if(!t){t=p.id;silent.push(p.name)}if(g.candidates&&!g.candidates.includes(t)&&!p.vote)return;cnt[t]=(cnt[t]||0)+1});
+  if(silent.length)log(`Не проголосували (голос іде проти себе): ${silent.join(", ")}`);
   const ids=Object.keys(cnt);
-  if(!ids.length){toast("Ще ніхто не проголосував.");return}
   g.lastTally=ids.sort((a,b)=>cnt[b]-cnt[a]).map(id=>({name:gp(id).name,n:cnt[id]}));
   log("Підсумок голосування: "+g.lastTally.map(x=>`${x.name} — ${x.n}`).join(", "));
   const max=Math.max(...Object.values(cnt));const top=ids.filter(id=>cnt[id]===max);
@@ -302,7 +312,7 @@ function tally(){
 function exclude(id){
   const g=S.game,p=gp(id);if(!p)return;
   p.alive=false;KEYS.forEach(([k])=>p.cards&&(p.cards[k].revealed=true));
-  g.lastExcluded=id;g.candidates=null;g.tied=null;g.players.forEach(x=>x.vote=null);
+  g.lastExcluded=id;g.lastExcludedAll=[id];g.candidates=null;g.tied=null;g.players.forEach(x=>x.vote=null);
   log(`🚪 ${p.name} вигнано з бункера. Усі його карти відкрито.`);
   if(alive().length<=g.places)return endGame();
   g.phase="result";hostChanged();
@@ -355,6 +365,7 @@ function leave(){
 function shareLink(code){return location.href.split("#")[0]+"#"+code}
 function render(){
   const app=$("#app");
+  if(S.overlay){app.innerHTML=S.overlay==="rules"?rulesHTML():cardsHTML();return}
   if(!S.role||(!S.view&&!S.status)){app.innerHTML=homeHTML();return}
   if(!S.view){app.innerHTML=`<h1>Бункер</h1>${S.err?`<div class="err">${esc(S.err)}</div>`:""}<div class="card"><p>${esc(S.status)}</p><button class="sec" data-a="leave">Скасувати</button></div>`;return}
   app.innerHTML=gameHTML(S.view);
@@ -371,19 +382,13 @@ function homeHTML(){
     ${canResume?`<p style="margin-top:12px"><button class="sec" data-a="resume">Продовжити свою гру ${esc(saved.game.code)}</button></p>`:""}</div>
     <div class="card"><h2>Приєднатися</h2><div class="row"><input id="jc" maxlength="5" placeholder="Код кімнати" value="${esc(hashCode)}" style="text-transform:uppercase;width:150px"><button data-a="join">Увійти</button></div></div>
   </div>
-  <details class="card"><summary>Правила гри</summary><ul class="rules">
-  <li>Сталася катастрофа. Місць у бункері вдвічі менше, ніж гравців.</li>
-  <li>Кожен отримує 9 прихованих карт (професія, біологія, здоров'я, хобі, фобія, характер, багаж, два факти) і 2 спецкарти.</li>
-  <li>Раунд 1: кожен відкриває «Професію» та ще одну карту. Далі — по одній карті за раунд.</li>
-  <li>Після відкриття — обговорення: переконайте інших, що ви корисні. Потім таємне голосування — гравця з найбільшою кількістю голосів виганяють.</li>
-  <li>Спецкарти можна використати будь-коли — ефект застосовує ведучий.</li>
-  <li>Гра завершується, коли живих гравців стає стільки, скільки місць у бункері.</li></ul></details>`;
+  <div class="row"><button class="sec" data-a="overlay" data-o="rules">📖 Правила гри</button><button class="sec" data-a="overlay" data-o="cards">🃏 Усі картки та катастрофи</button></div>`;
 }
 function gameHTML(v){
   const me=v.players.find(p=>p.id===v.me);const isHost=S.role==="host";
   const al=v.players.filter(p=>p.alive);
   const phaseName={lobby:"Очікування гравців",reveal:"Відкриття карт і обговорення",vote:"Голосування",tie:"Нічия",result:"Результат голосування",end:"Гру завершено"}[v.phase];
-  let h=`<div class="row" style="justify-content:space-between"><h1>☢ Бункер</h1><div class="row"><span class="tag acc">Кімната ${esc(v.code)}</span><button class="sec sm" data-a="leave">${isHost?"Закрити кімнату":"Вийти"}</button></div></div>`;
+  let h=`<div class="row" style="justify-content:space-between"><h1>☢ Бункер</h1><div class="row"><span class="tag acc">Кімната ${esc(v.code)}</span><button class="sec sm" data-a="overlay" data-o="rules">Правила</button><button class="sec sm" data-a="overlay" data-o="cards">Усі картки</button><button class="sec sm" data-a="leave">${isHost?"Закрити кімнату":"Вийти"}</button></div></div>`;
   if(S.status)h+=`<div class="err">${esc(S.status)}</div>`;
   if(v.phase==="lobby"){
     h+=`<div class="card"><h2>Запросіть друзів</h2><div class="code">${esc(v.code)}</div>
@@ -414,11 +419,11 @@ function gameHTML(v){
   }else if(v.phase==="vote"){h+=`<div class="card"><p>Іде голосування… Проголосували: ${al.filter(p=>p.voted).length} з ${al.length}</p></div>`}
   if(v.phase==="tie")h+=`<div class="card"><h2>Нічия</h2><p>Між: <b>${v.tied.map(id=>esc(v.players.find(p=>p.id===id).name)).join(", ")}</b>. Ведучий вирішує: переголосування або вигнання.</p></div>`;
   if(v.lastTally&&(v.phase==="result"||v.phase==="tie"||v.phase==="end"))h+=`<div class="card"><h3>Голоси</h3>${v.lastTally.map(x=>`${esc(x.name)} — <b>${x.n}</b>`).join(" · ")}</div>`;
-  if(v.phase==="result"&&v.lastExcluded){const p=v.players.find(x=>x.id===v.lastExcluded);h+=`<div class="card"><h2>🚪 Вигнано: ${esc(p.name)}</h2><p class="muted">Усі карти гравця відкрито в таблиці нижче.</p></div>`}
+  if(v.phase==="result"){const ex=(v.lastExcludedAll||[]).map(id=>v.players.find(x=>x.id===id)).filter(Boolean);h+=ex.length?`<div class="card"><h2>🚪 Вигнано: ${ex.map(p=>esc(p.name)).join(", ")}</h2><p class="muted">Прощальна промова — 15 секунд. Усі карти вигнаних відкрито в таблиці нижче.</p></div>`:`<div class="card"><h2>Цього раунду ніхто не вигнаний</h2></div>`}
   if(v.phase==="end"){const s=al;h+=`<div class="card host"><h2>🏁 У бункер потрапили</h2><p style="font-size:18px"><b>${s.map(p=>esc(p.name)).join(", ")}</b></p><p class="muted">Усі карти відкрито. Обговоріть: чи зможе ця група вижити й відродити людство?</p></div>`}
   // --- мої карти ---
   if(me&&me.cards){
-    const lim=v.round===1?2:1,left=Math.max(0,lim-me.revealed);
+    const lim=revealCount(v.round,v.startCount),left=Math.max(0,lim-me.revealed);
     const canRev=v.phase==="reveal"&&me.alive&&left>0;
     h+=`<div class="card"><div class="row" style="justify-content:space-between"><h2>Мої карти ${me.alive?"":'<span class="tag red">вигнаний</span>'}</h2>${v.phase==="reveal"&&me.alive?`<span class="tag ${left?"acc":""}">Можна відкрити ще: ${left}</span>`:""}</div>
     ${v.round===1&&v.phase==="reveal"&&me.revealed===0?'<p class="muted">Спершу відкрийте «Професію».</p>':""}
@@ -442,12 +447,12 @@ function hostPanel(v){
   let b="";
   if(g.phase==="reveal")b=`<button data-a="toVote">Перейти до голосування</button><button class="sec" data-a="nextRound">Наступний раунд без голосування</button>`;
   if(g.phase==="vote")b=`<button data-a="tally">Підрахувати голоси</button><button class="sec" data-a="nextRound">Скасувати голосування → наступний раунд</button>`;
-  if(g.phase==="tie")b=`<button data-a="revote">Переголосувати між ними</button>${g.tied.map(id=>`<button class="red" data-a="exclude" data-id="${esc(id)}">Вигнати ${esc(gp(id).name)}</button>`).join("")}`;
+  if(g.phase==="tie")b=`<button data-a="revote">Переголосувати між ними</button>${g.tied.map(id=>`<button class="red" data-a="exclude" data-id="${esc(id)}">Вигнати ${esc(gp(id).name)}</button>`).join("")}<button class="red" data-a="excludeAll">Вигнати всіх із нічиєї</button><button class="sec" data-a="nobody">Нікого не виганяти</button><div class="muted" style="width:100%">За правилами: спершу виправдання по 30 с і переголосування. Якщо знову нічия — у 1-му раунді нікого не виганяють, у наступних виганяють усіх із нічиєї.</div>`;
   if(g.phase==="result")b=`<button data-a="nextRound">Наступний раунд</button>`;
   if(g.phase==="end")b=`<button data-a="again">Нова гра з тими ж гравцями</button>`;
   return `<div class="card host"><h2>🎙 Панель ведучого</h2>
   <div class="row" style="margin-bottom:12px">${b}${g.phase!=="end"?`<button class="sec" data-a="end">Завершити гру</button>`:""}</div>
-  <div class="row" style="margin-bottom:12px">Таймер: <button class="sec sm" data-a="timer" data-s="30">30 с</button><button class="sec sm" data-a="timer" data-s="60">1 хв</button><button class="sec sm" data-a="timer" data-s="120">2 хв</button><button class="sec sm" data-a="timer" data-s="0">Стоп</button></div>
+  <div class="row" style="margin-bottom:12px">Таймер: <button class="sec sm" data-a="timer" data-s="15">15 с</button><button class="sec sm" data-a="timer" data-s="30">30 с</button><button class="sec sm" data-a="timer" data-s="60">1 хв</button><button class="sec sm" data-a="timer" data-s="120">2 хв</button><button class="sec sm" data-a="timer" data-s="0">Стоп</button></div>
   <details><summary>Інструменти для спецкарт</summary><div style="display:flex;flex-direction:column;gap:12px;margin-top:10px">
    <div class="row">Місця в бункері: <b>${g.places}</b> <button class="sec sm" data-a="places" data-d="1">+1</button><button class="sec sm" data-a="places" data-d="-1">−1</button><button class="sec sm" data-a="addItem">+ предмет у бункер</button></div>
    <div class="row">Замінити карту: <select data-u="rrP">${popt(g.players,ui.rrP)}</select><select data-u="rrK">${kopt(ui.rrK)}</select><button class="sec sm" data-a="reroll">Замінити</button></div>
@@ -455,6 +460,61 @@ function hostPanel(v){
    <div class="row">Змусити відкрити: <select data-u="fP">${popt(al,ui.fP)}</select><select data-u="fK">${kopt(ui.fK)}</select><button class="sec sm" data-a="force">Відкрити</button></div>
    <div class="row">Вигнати / повернути: <select data-u="xP">${popt(g.players,ui.xP)}</select><button class="red sm" data-a="exclude2">Вигнати</button><button class="sec sm" data-a="restore">Повернути в гру</button></div>
   </div></details></div>`;
+}
+// --- сторінки «Правила» та «Усі картки» ---
+function backBtn(){return `<button class="sec" data-a="overlay" data-o="">← ${S.view?"Повернутися до гри":"На головну"}</button>`}
+function rulesHTML(){
+  const rows=[["3–6",3,3,2],["7–8",3,2,2],["9–10",3,2,1],["11–12",2,2,1],["13–16",2,1,1]];
+  const places=[];for(let n=3;n<=16;n++)places.push([n,Math.floor(n/2),n-Math.floor(n/2)]);
+  return `<div class="row" style="justify-content:space-between"><h1>📖 Правила</h1>${backBtn()}</div>
+  <div class="card"><h2>Суть гри</h2><p>Світ зруйнувала катастрофа. Ви знайшли бункер, але місць у ньому лише на половину групи. Кожен гравець — персонаж зі своєю професією, здоров'ям, звичками й секретами. Ваше завдання — переконати інших, що саме ви потрібні для виживання, і потрапити до бункера. Перемагають ті, хто опинився всередині.</p><p class="muted">Найкраще грати компанією від 6 до 15 людей, але можна й від 3.</p></div>
+  <div class="card"><h2>Підготовка</h2><ul class="rules">
+  <li>Ведучий відкриває сайт, вводить ім'я та натискає «Створити кімнату», а потім надсилає друзям посилання.</li>
+  <li>Друзі відкривають посилання з будь-якого пристрою, вводять ім'я та потрапляють у кімнату.</li>
+  <li>Ведучий може грати разом з усіма або лише вести гру. Вкладку ведучого не можна закривати до кінця гри.</li>
+  <li>Після старту гра сама обирає катастрофу, описує бункер і роздає кожному персонажа. Спочатку всі карти бачить тільки їхній власник.</li></ul></div>
+  <div class="card"><h2>Карти персонажа</h2><ul class="rules">
+  <li><b>Професія</b> (зі стажем) — її обов'язково відкривають першою.</li>
+  <li><b>Біологія</b> — стать і вік.</li>
+  <li><b>Здоров'я, Хобі, Фобія, Характер, Багаж</b> і два <b>Факти</b> — те, що робить персонажа корисним або небезпечним.</li>
+  <li><b>2 спецкарти</b> — особливі можливості. Їх можна використати будь-коли, і їх побачать усі. Ефект застосовує ведучий через свою панель.</li></ul>
+  <p class="muted">Бункер описано так: площа, скільки часу в ньому треба прожити, на скільки вистачить їжі та які предмети вже є всередині. Пам'ятайте: якщо їжі мало, комусь доведеться виходити на поверхню.</p></div>
+  <div class="card"><h2>Як іде раунд</h2><ol class="rules">
+  <li><b>Відкриття карт.</b> Гравці по черзі відкривають потрібну кількість карт (див. таблицю) і розповідають, чим вони корисні — приблизно <b>1 хвилина</b> на кожного. У першому раунді ходи йдуть за годинниковою стрілкою, у кожному наступному — у зворотному напрямку.</li>
+  <li><b>Обговорення.</b> Близько <b>1 хвилини</b> вільної розмови для всіх.</li>
+  <li><b>Звинувачення та виправдання.</b> По <b>30 секунд</b> кожному, у тому самому порядку, що й ходи.</li>
+  <li><b>Голосування.</b> Кожен таємно обирає, кого вигнати. Ведучий підраховує голоси.</li></ol>
+  <p class="muted">Таймери на 15 с, 30 с, 1 хв і 2 хв є в панелі ведучого.</p></div>
+  <div class="card"><h2>Скільки карт відкривати</h2><div class="ptable"><table><thead><tr><th>Гравців</th><th>1-й раунд</th><th>2-й раунд</th><th>3-й раунд</th><th>Далі</th></tr></thead><tbody>
+  ${rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td><td>по 1</td></tr>`).join("")}</tbody></table></div>
+  <p class="muted">Гра сама рахує, скільки карт можна відкрити, і не дасть відкрити більше.</p></div>
+  <div class="card"><h2>Голосування</h2><ul class="rules">
+  <li>Голосують лише гравці, які ще в грі. За себе голосувати не можна. Голос можна змінити, поки ведучий не підрахував.</li>
+  <li>Хто не проголосував до підрахунку — <b>голосує проти себе</b>.</li>
+  <li>Вигнаний той, хто набрав найбільше голосів.</li>
+  <li>Пропустити голосування можна лише в першому раунді, якщо більшість цього хоче (кнопка ведучого «Наступний раунд без голосування»).</li></ul>
+  <h3 style="margin-top:12px">Нічия</h3><ul class="rules">
+  <li>Гравці з однаковою кількістю голосів по черзі виправдовуються по 30 секунд, потім ведучий запускає переголосування між ними.</li>
+  <li>Якщо знову нічия: у <b>першому раунді</b> нікого не виганяють, у <b>наступних</b> — виганяють усіх, хто розділив перше місце.</li>
+  <li>Виправдатися можна лише раз за раунд.</li></ul>
+  <h3 style="margin-top:12px">Прощальна промова</h3><p>Вигнаний гравець має 15 секунд на останнє слово. Усі його карти відкриваються. Спецкарти ще можна використати, але не ті, що впливають на голосування. Ведучий може повернути гравця в гру, якщо так скаже спецкарта.</p></div>
+  <div class="card"><h2>Місця в бункері</h2><p>Місць — половина гравців, з округленням униз. Ведучий може змінити це перед стартом або під час гри (спецкарти «Додай/Прибери місце»).</p>
+  <div class="ptable"><table><thead><tr><th>Гравців</th>${places.map(r=>`<th>${r[0]}</th>`).join("")}</tr></thead><tbody>
+  <tr><td>Місць</td>${places.map(r=>`<td>${r[1]}</td>`).join("")}</tr><tr><td>Вигнати</td>${places.map(r=>`<td>${r[2]}</td>`).join("")}</tr></tbody></table></div></div>
+  <div class="card"><h2>Кінець гри</h2><p>Гра закінчується, коли в грі залишається стільки людей, скільки місць у бункері. Тоді відкриваються всі карти. Насамкінець обговоріть усією компанією: чи зможе ця група вижити й відродити людство? Ті, хто не потрапив до бункера, можуть розповісти, як вони спробують вижити на поверхні.</p></div>
+  <div class="row">${backBtn()}</div>`;
+}
+function cardsHTML(){
+  const sec=(t,arr,note)=>{const u=[...new Set(arr)];return `<div class="card"><h2>${t} <span class="tag">${u.length}</span></h2>${note?`<p class="muted">${note}</p>`:""}<div class="row" style="gap:6px">${u.map(x=>`<span class="tag" style="font-size:14px;color:var(--text)">${esc(x)}</span>`).join("")}</div></div>`};
+  return `<div class="row" style="justify-content:space-between"><h1>🃏 Усі картки</h1>${backBtn()}</div>
+  <div class="card"><h2>💥 Катастрофи <span class="tag">${D.catastrophes.length}</span></h2>${D.catastrophes.map(c=>`<div style="padding:8px 0;border-bottom:1px solid var(--line)"><b>${esc(c[0])}</b><br><span class="muted">${esc(c[1])}</span></div>`).join("")}</div>
+  ${sec("Професії",D.professions,"До професії додається випадковий стаж, який не перевищує вік персонажа.")}
+  <div class="card"><h2>Біологія</h2><p class="muted">Генерується випадково: стать (чоловік або жінка) і вік від 18 до 80 років.</p></div>
+  ${sec("Здоров'я",D.health)}${sec("Хобі",D.hobbies,"До хобі додається, скільки років персонаж ним займається.")}${sec("Фобії",D.phobias)}${sec("Характер",D.traits)}${sec("Багаж",D.baggage)}${sec("Факти",D.facts,"Кожен гравець отримує два різні факти.")}
+  ${sec("⚡ Спецкарти",D.specials,"Кожен отримує дві. Ефект застосовує ведучий через свою панель.")}
+  ${sec("🛖 Предмети в бункері",D.bunkerItems,"У бункері випадково опиняються 3 предмети.")}
+  ${sec("Скільки жити в бункері",D.durations)}${sec("На скільки вистачить їжі",D.food)}
+  <div class="row">${backBtn()}</div>`;
 }
 // --- таймер ---
 setInterval(()=>{const el=$("#tmr");if(!el||!S.view)return;const end=S.view.timerEnd;if(!end){el.textContent="";return}
@@ -487,6 +547,9 @@ document.addEventListener("click",e=>{
     case"tally":H.tally();break;
     case"nextRound":H.nextRound();break;
     case"revote":H.revote();break;
+    case"excludeAll":if(confirm("Вигнати всіх гравців із нічиєї?"))H.excludeAll();break;
+    case"nobody":H.nobody();break;
+    case"overlay":S.overlay=d.o||null;render();scrollTo(0,0);break;
     case"exclude":H.exclude(d.id);break;
     case"exclude2":{const id=sel("xP");const p=gp(id);if(p&&p.alive&&confirm(`Вигнати ${p.name}?`))H.exclude(id);break}
     case"restore":{const p=gp(sel("xP"));if(p&&!p.alive)H.restore(p.id);break}
