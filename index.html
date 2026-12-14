@@ -244,7 +244,7 @@ const S={role:null,peer:null,conn:null,conns:{},peerToPid:{},me:{id:LS.get("bunk
 LS.set("bunker_cid",S.me.id);
 
 // ================= АКАУНТИ ТА РЕЙТИНГ (Firebase) =================
-const FB_CONFIG=null; // заповнюється після налаштування Firebase
+const FB_CONFIG={apiKey:"AIzaSyD6_pgydAlJFlkhgTfxEPF-OJuM2h-gtw0",authDomain:"bunker-ua-b1d8d.firebaseapp.com",projectId:"bunker-ua-b1d8d",storageBucket:"bunker-ua-b1d8d.firebasestorage.app",messagingSenderId:"830030909432",appId:"1:830030909432:web:58d4e4f6b785f82103500d"};
 const FB={user:null,auth:null,db:null};
 const LOCAL_ID=S.me.id;
 function safeUrl(u){u=String(u||"");return /^https:\/\/[^\s"'<>]+$/.test(u)?u.slice(0,400):""}
