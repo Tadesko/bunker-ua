@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Бункер — онлайн-гра українською</title>
+<style>
+:root{--bg:#121410;--panel:#1c1f19;--panel2:#252920;--line:#353a2e;--text:#e8e6dc;--muted:#9a9a8a;--acc:#e0a526;--acc2:#b8841a;--red:#d9534f;--green:#6fbf73;--blue:#5aa3d6}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(135deg,transparent 0 22px,rgba(224,165,38,.025) 22px 44px)}
+.wrap{max-width:980px;margin:0 auto;padding:16px 14px 80px;position:relative}
+h1{font-size:34px;letter-spacing:.08em;margin:6px 0 2px;text-transform:uppercase;color:var(--acc)}
+h2{font-size:18px;margin:0 0 10px;text-transform:uppercase;letter-spacing:.05em}
+h3{font-size:15px;margin:0 0 6px}
+.sub{color:var(--muted);margin:0 0 18px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;margin:0 0 14px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+input,select{background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:10px 12px;font:inherit;min-width:0}
+input:focus,select:focus{outline:2px solid var(--acc);outline-offset:0}
+button{background:var(--acc);color:#1a1405;border:0;border-radius:8px;padding:10px 14px;font:inherit;font-weight:650;cursor:pointer}
+button:hover{background:#f0b53a}
+button.sec{background:var(--panel2);color:var(--text);border:1px solid var(--line);font-weight:500}
+button.sec:hover{border-color:var(--acc)}
+button.red{background:var(--red);color:#fff}
+button.sm{padding:6px 10px;font-size:13px}
+button:disabled{opacity:.45;cursor:not-allowed}
+.tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;background:var(--panel2);border:1px solid var(--line);color:var(--muted)}
+.tag.acc{color:var(--acc);border-color:var(--acc2)}
+.tag.red{color:var(--red);border-color:var(--red)}
+.tag.green{color:var(--green);border-color:var(--green)}
+.muted{color:var(--muted)}
+.code{font-size:30px;font-weight:800;letter-spacing:.25em;color:var(--acc)}
+.mycard{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:6px}
+.mycard.rev{border-color:var(--acc2)}
+.mycard .k{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.mycard .v{font-weight:600}
+.special{border-style:dashed;border-color:var(--blue)}
+.special .k{color:var(--blue)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+.ptable{overflow-x:auto}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{color:var(--muted);font-weight:500;font-size:12px;text-transform:uppercase;white-space:nowrap}
+td.hid{color:#5b5e52}
+tr.out td{opacity:.5;text-decoration:line-through}
+tr.me td:first-child{color:var(--acc);font-weight:700}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--green);margin-right:6px}
+.dot.off{background:var(--red)}
+.log{max-height:220px;overflow:auto;font-size:14px}
+.log div{padding:4px 0;border-bottom:1px dashed var(--line)}
+.banner{background:linear-gradient(90deg,rgba(224,165,38,.18),transparent);border-left:4px solid var(--acc);padding:10px 12px;border-radius:8px;margin:0 0 14px}
+.timer{font-size:26px;font-weight:800;color:var(--acc);font-variant-numeric:tabular-nums}
+.votebtns{display:flex;gap:8px;flex-wrap:wrap}
+.host{border-color:var(--acc2)}
+.host h2{color:var(--acc)}
+details summary{cursor:pointer;font-weight:650}
+.err{background:rgba(217,83,79,.15);border:1px solid var(--red);padding:10px;border-radius:8px;margin:0 0 12px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--acc);padding:10px 16px;border-radius:10px;z-index:9;max-width:90vw}
+.rules li{margin:4px 0}
+@media(max-width:600px){h1{font-size:26px}.code{font-size:24px}}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<div id="toast" class="toast" style="display:none"></div>
+
+<script>
+// ---------- Завантаження PeerJS (з резервним CDN) ----------
+function loadPeer(cb){
+  if(window.Peer) return cb();
+  const urls=["https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js","https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js","https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"];
+  let i=0;(function next(){
+    if(i>=urls.length){toast("Не вдалося завантажити бібліотеку зв'язку. Перевірте інтернет.");return;}
+    const s=document.createElement("script");s.src=urls[i++];s.onload=()=>window.Peer?cb():next();s.onerror=next;document.head.appendChild(s);
+  })();
+}
+
+// ---------- Дані гри ----------
+const D={
+catastrophes:[
+ ["Ядерна війна","Наддержави обмінялися ядерними ударами. Поверхня заражена радіацією, міста зруйновані, почалася ядерна зима."],
+ ["Пандемія невідомого вірусу","Новий вірус із надзвичайно високою смертністю поширився планетою за кілька тижнів. Вакцини немає."],
+ ["Падіння астероїда","Астероїд діаметром кілька кілометрів упав в океан. Цунамі, пожежі, хмари пилу закрили сонце."],
+ ["Зомбі-апокаліпсис","Невідомий збудник перетворює людей на агресивних істот. Інфікованих мільйони, вони блукають містами."],
+ ["Повстання штучного інтелекту","Глобальна мережа ШІ вийшла з-під контролю та знищує інфраструктуру людства. Дрони патрулюють небо."],
+ ["Виверження супервулкана","Прокинувся Єллоустоун. Попіл укрив континенти, температура різко впала, врожаю не буде роками."],
+ ["Новий льодовиковий період","Гольфстрім зупинився, клімат стрімко змінився. Більша частина Північної півкулі вкрита кригою."],
+ ["Сонячний супершторм","Потужний сонячний спалах знищив усю електроніку та енергомережі планети. Світ повернувся в доіндустріальну епоху."],
+ ["Вторгнення інопланетян","Невідома цивілізація атакувала Землю. Великі міста знищені, вцілілих полюють."],
+ ["Глобальне затоплення","Льодовики розтанули за лічені роки. Рівень океану піднявся на десятки метрів, суходолу майже не лишилося."],
+ ["Хімічна катастрофа","Аварія на секретних заводах викинула в атмосферу токсичну хмару. Без протигаза на поверхні не вижити."],
+ ["Біологічна мутація рослин","Генетично змінені рослини стали агресивними та виділяють отруйні спори. Ліси захоплюють міста."]
+],
+professions:["Хірург","Лікар-терапевт","Медсестра","Фармацевт","Стоматолог","Акушер","Психолог","Вчитель початкових класів","Інженер-електрик","Будівельник","Сантехнік","Електрик","Фермер","Агроном","Ветеринар","Кухар","Пекар","Військовий","Поліцейський","Пожежник","Рятувальник ДСНС","Програміст","Хакер","Біолог","Хімік","Фізик-ядерник","Геолог","Автомеханік","Слюсар","Столяр","Кравець","Юрист","Бухгалтер","Священник","Актор","Музикант","Блогер","Таксист","Пілот","Моряк","Мисливець","Шахтар","Архітектор","Дипломат","Політик","Безробітний","Студент-філософ","Тату-майстер","Бариста","Перукар","Менеджер з продажу","Космонавт","Археолог","Метеоролог","Генетик","Діджей","Кінолог","Пасічник","Сомельє","Астролог","Інфлюенсер","Тренер з фітнесу","Ювелір","Сварщик","Лісник"],
+health:["Повністю здоровий","Повністю здоровий","Повністю здоровий","Відмінна фізична форма","Астма","Цукровий діабет","Гіпертонія","Алергія на пил","Алергія на горіхи","Безсоння","Хронічні мігрені","Сильна короткозорість","Глухота на одне вухо","Зламана нога (загоїться за місяць)","Ожиріння","Депресія","Панічні атаки","Епілепсія","Сколіоз","Гемофілія","Безпліддя","Залежність від кави","Нікотинова залежність","Дуже гучне хропіння","Дальтонізм","Варикоз","Хронічний гастрит","Імунітет до більшості вірусів","Протез руки","Заїкання","Лунатизм","Анемія","Ревматизм","Застуда (минеться за тиждень)","Нездатність відчувати біль"],
+hobbies:["Садівництво","Полювання","Риболовля","Кулінарія","Шахи","Йога","Бокс","Стрільба з лука","Туризм і виживання в лісі","Радіоаматорство","В'язання","Гра на гітарі","Спів","Малювання","Фотографія","Читання фантастики","Комп'ютерні ігри","Паркур","Скелелазіння","Плавання","Ремонт техніки","Пивоваріння","Збирання грибів","Астрономія","Танці","Колекціонування марок","Стендап-комедія","Медитація","Покер","Вивчення мов","Бджільництво","Різьба по дереву","Фокуси","Консервування","Вишивка","Кросфіт","Орігамі","Настільні ігри"],
+phobias:["Немає фобій","Немає фобій","Клаустрофобія (замкнений простір)","Арахнофобія (павуки)","Никтофобія (темрява)","Гемофобія (кров)","Агорафобія (відкритий простір)","Акрофобія (висота)","Гідрофобія (вода)","Соціофобія (люди)","Мізофобія (бруд і мікроби)","Танатофобія (смерть)","Ентомофобія (комахи)","Офідіофобія (змії)","Трипофобія (скупчення отворів)","Кінофобія (собаки)","Монофобія (самотність)","Коулрофобія (клоуни)","Пірофобія (вогонь)","Номофобія (без телефону)","Глософобія (публічні виступи)","Ергофобія (робота)","Гелотофобія (насмішки)","Ахлуофобія (ніч)"],
+traits:["Лідер","Боягуз","Альтруїст","Егоїст","Оптиміст","Песиміст","Конфліктний","Дипломатичний","Ледачий","Працьовитий","Брехун","Чесний до болю","Параноїк","Спокійний як скеля","Імпульсивний","Харизматичний","Замкнутий","Балакучий","Жартівник","Педант","Неохайний","Добряк","Хитрий","Наївний","Впертий","Ревнивий","Мрійник","Скупий"],
+baggage:["Аптечка","Сокира","Мисливська рушниця з 20 набоями","Пістолет без набоїв","Ящик консервів","Насіння овочів","Рація","Ноутбук із сонячною панеллю","Гітара","Набір інструментів","Намет","Спальник","Лук і стріли","Ящик горілки","10 кг цукру","Книга «Як вижити в дикій природі»","Дозиметр","Протигаз","Фільтр для води","Блок сигарет","Кіт","Собака-вівчарка","Курка і півень","Колода карт","Бензиновий генератор","Ліхтарик із запасом батарейок","Рибальська вудка","Сірники (5 коробок)","Мішок картоплі","Валіза грошей","Скрипка","Набір антибіотиків","Хімічна лабораторія у валізі","Велосипед","Дрон","Парашут","Мотузка 50 м","Сало (5 кг)","Енциклопедія з медицини","Мішок борошна"],
+facts:["Вміє робити штучне дихання","Колись прожив рік сам у лісі","Знає 5 мов","Служив в армії","Пройшов курси першої допомоги","Має водійські права всіх категорій","Вміє шити","Вміє готувати з нічого","Відсидів 2 роки за шахрайство","Таємно краде речі","Колись був у секті","Вміє лагодити генератори","Має чорний пояс з карате","Знає азбуку Морзе","Вміє доїти корову","Хропе так, що не спить ніхто","Чемпіон області зі стрільби","Пам'ятає всі бабусині рецепти","Не мився тиждень і не планує","Вміє приймати пологи","Знає, де розташований інший бункер","Розуміє мову жестів","Ловить рибу руками","Має 8 дітей","Колись урятував людину з пожежі","Брехав у резюме","Вміє класти печі","Знає основи гідропоніки","Чудовий оповідач — розважить будь-кого","Не вміє плавати","Має рідкісну групу крові","Вміє варити мило","Колись переплив Дніпро","Знає все про лікарські рослини","Дуже гучно сміється","Колекціонує ножі","Працював у морзі","Вміє стригти","Шульга і цим пишається","Вміє лагодити рації","Має вдома запас тушонки на рік","Колись бачив НЛО","Вміє розводити вогонь без сірників","Знає напам'ять усі пісні Океану Ельзи"],
+specials:["Поміняйся картою «Здоров'я» з будь-яким гравцем","Вилікуй будь-кого: його «Здоров'я» стає «Повністю здоровий»","Скасуй голосування в цьому раунді","Твій голос у цьому раунді рахується двічі","Подивись одну приховану карту будь-якого гравця","Заміни свою «Професію» на нову","Заміни будь-якому гравцю «Фобію» на нову","Імунітет: тебе не можна вигнати в цьому раунді","Змуси будь-якого гравця відкрити одну його карту","Обміняйся «Багажем» з будь-яким гравцем","Додай одне місце в бункері","Прибери одне місце з бункера","Обери гравця — його голос у цьому раунді не рахується","Заміни свою «Біологію»","Поміняйся «Хобі» з будь-яким гравцем","Якщо тебе виганяють — забери з собою будь-кого","Додай у бункер новий корисний предмет","Заміни будь-якому гравцю «Багаж» на новий","Поміняйся «Фактом» з будь-яким гравцем","Переголосування: повтори голосування цього раунду"],
+bunkerItems:["Дизельний генератор на 2 роки","Медичний блок","Склад зброї","Гідропонна ферма","Бібліотека","Майстерня з інструментами","Радіостанція","Запас насіння","Система фільтрації повітря","Свердловина з чистою водою","Спортзал","Курник із 10 курками","Хімічна лабораторія","Швейна майстерня","Ігрова приставка зі 100 іграми","Запас алкоголю","Карти місцевості","Протигази на всіх","Сонячні панелі (пошкоджені)","Кроляча ферма","Аптечний склад","Теплиця","Кухня з плитою","Душова кабіна з бойлером"],
+durations:["6 місяців","1 рік","2 роки","3 роки","5 років","10 років"],
+food:["1 місяць","3 місяці","6 місяців","1 рік","2 роки"]
+};
+const KEYS=[["prof","Професія"],["bio","Біологія"],["health","Здоров'я"],["hobby","Хобі"],["phobia","Фобія"],["trait","Характер"],["bag","Багаж"],["fact1","Факт №1"],["fact2","Факт №2"]];
+const KNAME=Object.fromEntries(KEYS);
+
+// ---------- Утиліти ----------
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const rnd=n=>Math.floor(Math.random()*n);
+const pick=a=>a[rnd(a.length)];
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+function yw(n){const a=n%10,b=n%100;if(a===1&&b!==11)return"рік";if(a>=2&&a<=4&&(b<12||b>14))return"роки";return"років"}
+function uid(){return Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4)}
+function mkCode(){const c="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";let s="";for(let i=0;i<5;i++)s+=c[rnd(c.length)];return s}
+let toastT;function toast(m){const t=$("#toast");t.textContent=m;t.style.display="block";clearTimeout(toastT);toastT=setTimeout(()=>t.style.display="none",3500)}
+const LS={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const PREFIX="bunkerua-";
+
+// ---------- Генерація карт ----------
+function genBio(){const f=Math.random()<.5;const age=18+rnd(63);return{sex:f?"Жінка":"Чоловік",age,text:`${f?"Жінка":"Чоловік"}, ${age} ${yw(age)}`}}
+function genProf(name,age){const max=Math.max(0,Math.min(40,age-18));const st=rnd(max+1);return st===0?`${name} (без стажу)`:`${name} (стаж ${st} ${yw(st)})`}
+function genHobby(name){const y=1+rnd(15);return `${name} (${y} ${yw(y)})`}
+function genBunker(){return{size:(3+rnd(23))*10,duration:pick(D.durations),food:pick(D.food),items:shuffle(D.bunkerItems).slice(0,3)}}
+function dealCards(players){
+  const decks={prof:shuffle(D.professions),health:shuffle(D.health),hobby:shuffle(D.hobbies),phobia:shuffle(D.phobias),trait:shuffle(D.traits),bag:shuffle(D.baggage),fact:shuffle(D.facts),spec:shuffle(D.specials)};
+  const take=(k,src)=>{if(!decks[k].length)decks[k]=shuffle(src);return decks[k].pop()};
+  players.forEach(p=>{
+    const bio=genBio();
+    p.cards={
+      prof:{text:genProf(take("prof",D.professions),bio.age),revealed:false},
+      bio:{text:bio.text,revealed:false},
+      health:{text:take("health",D.health),revealed:false},
+      hobby:{text:genHobby(take("hobby",D.hobbies)),revealed:false},
+      phobia:{text:take("phobia",D.phobias),revealed:false},
+      trait:{text:take("trait",D.traits),revealed:false},
+      bag:{text:take("bag",D.baggage),revealed:false},
+      fact1:{text:take("fact",D.facts),revealed:false},
+      fact2:{text:take("fact",D.facts),revealed:false}
+    };
+    p.specials=[{text:take("spec",D.specials),used:false},{text:take("spec",D.specials),used:false}];
+  });
+}
+function newCardText(key,p){
+  const age=(p.cards.bio.text.match(/(\d+)/)||[0,30])[1]*1;
+  switch(key){
+    case"prof":return genProf(pick(D.professions),age);
+    case"bio":return genBio().text;
+    case"health":return pick(D.health);
+    case"hobby":return genHobby(pick(D.hobbies));
+    case"phobia":return pick(D.phobias);
+    case"trait":return pick(D.traits);
+    case"bag":return pick(D.baggage);
+    default:return pick(D.facts);
+  }
+}
+
+// ---------- Стан ----------
+const S={role:null,peer:null,conn:null,conns:{},peerToPid:{},me:{id:LS.get("bunker_cid")||uid(),name:LS.get("bunker_name")||""},game:null,view:null,clockOff:0,ui:{},status:"",err:"",reconnectT:null};
+LS.set("bunker_cid",S.me.id);
+
+// ================= ВЕДУЧИЙ (сервер гри) =================
+function hostCreate(code,restored){
+  S.role="host";S.status="Підключення до сервера…";render();
+  loadPeer(()=>{
+    let tries=0;
+    const open=()=>{
+      const peer=new Peer(PREFIX+code,{debug:0});
+      S.peer=peer;
+      peer.on("open",()=>{S.status="";if(!restored){S.game=newGame(code);addPlayer(S.me.id,S.me.name,true)}else{S.game.players.forEach(p=>{if(p.id!==S.me.id)p.connected=false})}
+        location.hash=code;saveHost();broadcast();});
+      peer.on("connection",c=>hostConn(c));
+      peer.on("disconnected",()=>{setTimeout(()=>{try{peer.reconnect()}catch(e){}},2000)});
+      peer.on("error",e=>{
+        if(e.type==="unavailable-id"){
+          if(restored&&tries++<12){S.status="Відновлюю кімнату… (спроба "+tries+")";render();try{peer.destroy()}catch(_){}setTimeout(open,3000);return}
+          if(!restored){try{peer.destroy()}catch(_){}code=mkCode();open();return}
+        }
+        if(e.type==="network"||e.type==="server-error"||e.type==="socket-error"){S.status="Проблема зі зв'язком, пробую ще раз…";render();return}
+        console.warn(e);
+      });
+    };
+    open();
+  });
+}
+function newGame(code){return{code,phase:"lobby",round:0,places:0,placesAuto:true,hostPlays:true,catastrophe:null,survivors:0,bunker:null,players:[],log:[],candidates:null,tied:null,lastExcluded:null,timerEnd:null,lastTally:null}}
+function addPlayer(id,name,isHost){S.game.players.push({id,name:String(name).slice(0,24),isHost:!!isHost,alive:true,connected:true,cards:null,specials:[],vote:null,revealed:0})}
+function gp(id){return S.game.players.find(p=>p.id===id)}
+function alive(){return S.game.players.filter(p=>p.alive)}
+function log(m){S.game.log.push({t:Date.now(),m});if(S.game.log.length>200)S.game.log.shift()}
+function saveHost(){LS.set("bunker_host",{game:S.game,me:S.me})}
+function hostConn(c){
+  c.on("data",msg=>{
+    if(!msg||typeof msg!=="object")return;
+    if(msg.t==="join"){
+      const id=String(msg.id||"").slice(0,40),name=String(msg.name||"").trim().slice(0,24)||"Гравець";
+      if(!id)return;
+      let p=gp(id);
+      if(!p){
+        if(S.game.phase!=="lobby"){c.send({t:"error",m:"Гра вже почалася — нові гравці не можуть приєднатися."});return}
+        if(S.game.players.length>=16){c.send({t:"error",m:"Кімната заповнена (максимум 16 гравців)."});return}
+        addPlayer(id,name,false);log(`${name} приєднується до гри`);
+      }else{p.connected=true;if(S.game.phase==="lobby")p.name=name}
+      const old=S.conns[id];if(old&&old!==c){try{old.close()}catch(e){}}
+      S.conns[id]=c;S.peerToPid[c.peer]=id;
+      hostChanged();return;
+    }
+    const pid=S.peerToPid[c.peer];if(!pid)return;
+    hostHandle(pid,msg);
+  });
+  c.on("close",()=>{const pid=S.peerToPid[c.peer];if(pid&&S.conns[pid]===c){delete S.conns[pid];const p=gp(pid);if(p){p.connected=false;hostChanged()}}});
+}
+function hostChanged(){saveHost();broadcast()}
+function broadcast(){
+  for(const pid in S.conns){const c=S.conns[pid];if(c&&c.open){try{c.send({t:"state",v:viewFor(pid)})}catch(e){}}}
+  S.view=viewFor(S.me.id);S.clockOff=0;render();
+}
+function viewFor(pid){
+  const g=S.game,end=g.phase==="end";
+  return{code:g.code,phase:g.phase,round:g.round,places:g.places,catastrophe:g.catastrophe,survivors:g.survivors,bunker:g.bunker,me:pid,
+    candidates:g.candidates,tied:g.tied,lastExcluded:g.lastExcluded,timerEnd:g.timerEnd,hostNow:Date.now(),lastTally:g.lastTally,hostPlays:g.hostPlays,
+    log:g.log.slice(-40),
+    players:g.players.map(p=>({id:p.id,name:p.name,isHost:p.isHost,alive:p.alive,connected:p.isHost?true:p.connected,
+      voted:g.phase==="vote"?!!p.vote:false,myVote:p.id===pid?p.vote:null,revealed:p.revealed,
+      cards:p.cards?KEYS.map(([k])=>{const c=p.cards[k];return(p.id===pid||c.revealed||end)?{k,text:c.text,revealed:c.revealed}:{k,revealed:false}}):null,
+      specials:p.id===pid||end?p.specials:p.specials.filter(s=>s.used)}))};
+}
+function revealLimit(){return S.game.round===1?2:1}
+function hostHandle(pid,msg){
+  const g=S.game,p=gp(pid);if(!p)return;
+  const fail=m=>{if(pid===S.me.id)toast(m);else{const c=S.conns[pid];c&&c.send({t:"error",m})}};
+  if(msg.t==="reveal"){
+    const k=msg.k;if(!p.cards||!p.cards[k])return;
+    if(!p.alive)return fail("Вас вигнали — відкривати карти не можна.");
+    if(g.phase!=="reveal")return fail("Зараз не етап відкриття карт.");
+    if(p.cards[k].revealed)return;
+    if(p.revealed>=revealLimit())return fail("У цьому раунді ви вже відкрили всі дозволені карти.");
+    if(g.round===1&&p.revealed===0&&k!=="prof")return fail("У першому раунді спершу відкрийте «Професію».");
+    p.cards[k].revealed=true;p.revealed++;log(`${p.name} відкриває «${KNAME[k]}»: ${p.cards[k].text}`);
+  }else if(msg.t==="special"){
+    const s=p.specials[msg.i|0];if(!s||s.used)return;
+    if(g.phase==="lobby"||g.phase==="end")return fail("Зараз спецкарту використати не можна.");
+    s.used=true;log(`⚡ ${p.name} використовує спецкарту: «${s.text}» (ведучий застосовує ефект)`);
+  }else if(msg.t==="vote"){
+    if(g.phase!=="vote")return fail("Голосування ще не почалося.");
+    if(!p.alive)return fail("Вигнані гравці не голосують.");
+    const t=gp(msg.target);
+    if(!t||!t.alive||t.id===pid)return;
+    if(g.candidates&&!g.candidates.includes(t.id))return;
+    p.vote=t.id;
+    if(alive().every(x=>x.vote))return tally();
+  }else return;
+  hostChanged();
+}
+// --- дії ведучого ---
+const H={
+  start(){
+    const g=S.game;
+    if(!g.hostPlays){g.players=g.players.filter(p=>!p.isHost)}
+    if(g.players.length<3){if(!g.hostPlays)g.players.unshift(hostSelf());return toast("Потрібно щонайменше 3 гравці.")}
+    if(g.placesAuto)g.places=Math.max(1,Math.floor(g.players.length/2));
+    g.places=Math.min(g.places,g.players.length-1);
+    const c=pick(D.catastrophes);g.catastrophe={name:c[0],desc:c[1]};g.survivors=1+rnd(25);g.bunker=genBunker();
+    dealCards(g.players);g.players.forEach(p=>{p.alive=true;p.vote=null;p.revealed=0});
+    g.round=1;g.phase="reveal";g.log=[];log(`Катастрофа: ${g.catastrophe.name}. Місць у бункері: ${g.places}. Раунд 1 — кожен відкриває «Професію» та ще одну карту.`);
+    hostChanged();
+  },
+  toVote(){const g=S.game;g.phase="vote";g.candidates=null;g.tied=null;g.players.forEach(p=>p.vote=null);log(`Раунд ${g.round}: голосування! Оберіть, кого вигнати.`);hostChanged()},
+  tally(){tally()},
+  nextRound(){const g=S.game;g.round++;g.phase="reveal";g.candidates=null;g.tied=null;g.lastExcluded=null;g.lastTally=null;g.players.forEach(p=>{p.vote=null;p.revealed=0});log(`Раунд ${g.round}: кожен відкриває ще одну карту.`);hostChanged()},
+  revote(){const g=S.game;g.candidates=g.tied.slice();g.tied=null;g.phase="vote";g.players.forEach(p=>p.vote=null);log(`Переголосування між: ${g.candidates.map(id=>gp(id).name).join(", ")}`);hostChanged()},
+  exclude(id){exclude(id)},
+  restore(id){const p=gp(id);if(!p)return;p.alive=true;if(S.game.phase==="end")S.game.phase="result";log(`Ведучий повертає ${p.name} у гру`);hostChanged()},
+  kick(id){const g=S.game;const p=gp(id);if(!p||p.isHost)return;g.players=g.players.filter(x=>x.id!==id);const c=S.conns[id];if(c){try{c.send({t:"kicked"});setTimeout(()=>c.close(),300)}catch(e){}}delete S.conns[id];hostChanged()},
+  reroll(id,k){const p=gp(id);if(!p||!p.cards||!p.cards[k])return;p.cards[k].text=newCardText(k,p);log(`Ведучий замінює ${p.name} карту «${KNAME[k]}»${p.cards[k].revealed?": тепер "+p.cards[k].text:""}`);hostChanged()},
+  swap(k,a,b){const A=gp(a),B=gp(b);if(!A||!B||a===b||!A.cards)return;const t=A.cards[k];A.cards[k]=B.cards[k];B.cards[k]=t;log(`Гравці ${A.name} і ${B.name} обмінялися картами «${KNAME[k]}»`);hostChanged()},
+  force(id,k){const p=gp(id);if(!p||!p.cards||p.cards[k].revealed)return;p.cards[k].revealed=true;log(`${p.name} змушений відкрити «${KNAME[k]}»: ${p.cards[k].text}`);hostChanged()},
+  places(d){const g=S.game;g.placesAuto=false;g.places=Math.max(1,g.places+d);log(`Місць у бункері тепер: ${g.places}`);if(g.phase!=="lobby"&&alive().length<=g.places&&g.phase!=="end"){endGame()}else hostChanged()},
+  setPlaces(v){const g=S.game;if(v==="auto"){g.placesAuto=true}else{g.placesAuto=false;g.places=+v}hostChanged()},
+  hostPlays(v){S.game.hostPlays=v;hostChanged()},
+  addItem(){const g=S.game;const it=pick(D.bunkerItems.filter(x=>!g.bunker.items.includes(x)));if(it){g.bunker.items.push(it);log(`У бункері знайдено: ${it}`)}hostChanged()},
+  timer(sec){S.game.timerEnd=sec?Date.now()+sec*1000:null;hostChanged()},
+  end(){endGame()},
+  again(){const g=S.game;g.phase="lobby";g.round=0;g.catastrophe=null;g.bunker=null;g.log=[];g.lastExcluded=null;g.lastTally=null;g.candidates=null;g.tied=null;g.timerEnd=null;
+    if(!gp(S.me.id))g.players.unshift(hostSelf());
+    g.players.forEach(p=>{p.cards=null;p.specials=[];p.alive=true;p.vote=null;p.revealed=0});hostChanged()}
+};
+function hostSelf(){return{id:S.me.id,name:S.me.name,isHost:true,alive:true,connected:true,cards:null,specials:[],vote:null,revealed:0}}
+function tally(){
+  const g=S.game,cnt={};alive().forEach(p=>{if(p.vote)cnt[p.vote]=(cnt[p.vote]||0)+1});
+  const ids=Object.keys(cnt);
+  if(!ids.length){toast("Ще ніхто не проголосував.");return}
+  g.lastTally=ids.sort((a,b)=>cnt[b]-cnt[a]).map(id=>({name:gp(id).name,n:cnt[id]}));
+  log("Підсумок голосування: "+g.lastTally.map(x=>`${x.name} — ${x.n}`).join(", "));
+  const max=Math.max(...Object.values(cnt));const top=ids.filter(id=>cnt[id]===max);
+  if(top.length>1){g.phase="tie";g.tied=top;log(`Нічия між: ${top.map(id=>gp(id).name).join(", ")}. Ведучий вирішує.`);hostChanged();return}
+  exclude(top[0]);
+}
+function exclude(id){
+  const g=S.game,p=gp(id);if(!p)return;
+  p.alive=false;KEYS.forEach(([k])=>p.cards&&(p.cards[k].revealed=true));
+  g.lastExcluded=id;g.candidates=null;g.tied=null;g.players.forEach(x=>x.vote=null);
+  log(`🚪 ${p.name} вигнано з бункера. Усі його карти відкрито.`);
+  if(alive().length<=g.places)return endGame();
+  g.phase="result";hostChanged();
+}
+function endGame(){const g=S.game;g.phase="end";g.timerEnd=null;log(`🏁 Гру завершено! У бункер потрапили: ${alive().map(p=>p.name).join(", ")}. Обговоріть, чи виживе ця група!`);hostChanged()}
+
+// ================= ГРАВЕЦЬ =================
+function clientJoin(code){
+  code=code.toUpperCase().replace(/[^A-Z0-9]/g,"");
+  S.role="client";S.joinCode=code;S.status="Підключення до гри "+code+"…";S.err="";render();
+  LS.set("bunker_client",{code});
+  loadPeer(()=>{
+    if(!S.peer||S.peer.destroyed){
+      S.peer=new Peer({debug:0});
+      S.peer.on("open",()=>connectHost());
+      S.peer.on("disconnected",()=>{setTimeout(()=>{try{S.peer.reconnect()}catch(e){}},2000)});
+      S.peer.on("error",e=>{
+        if(e.type==="peer-unavailable"){S.status="";if(!S.view){S.err=`Гру з кодом ${S.joinCode} не знайдено. Перевірте код або попросіть ведучого відкрити гру.`;render()}else{S.status="Ведучий недоступний, чекаю…";render();scheduleReconnect()}return}
+        if(e.type==="network"||e.type==="server-error"||e.type==="socket-error"){S.status="Проблема зі зв'язком, пробую ще раз…";render();scheduleReconnect();return}
+        console.warn(e);
+      });
+    }else connectHost();
+  });
+}
+function connectHost(){
+  const c=S.peer.connect(PREFIX+S.joinCode,{reliable:true});
+  S.conn=c;
+  c.on("open",()=>{S.status="";c.send({t:"join",id:S.me.id,name:S.me.name})});
+  c.on("data",msg=>{
+    if(msg.t==="state"){S.view=msg.v;S.clockOff=msg.v.hostNow-Date.now();S.err="";render()}
+    else if(msg.t==="error"){if(!S.view){S.err=msg.m;S.status="";render()}else toast(msg.m)}
+    else if(msg.t==="kicked"){LS.del("bunker_client");S.view=null;S.role=null;S.err="Ведучий видалив вас із кімнати.";render()}
+  });
+  c.on("close",()=>{if(S.role==="client"&&S.conn===c){S.status="З'єднання з ведучим втрачено. Перепідключаюся…";render();scheduleReconnect()}});
+}
+function scheduleReconnect(){clearTimeout(S.reconnectT);S.reconnectT=setTimeout(()=>{if(S.role!=="client")return;if(S.peer&&!S.peer.disconnected)connectHost();else scheduleReconnect()},3000)}
+function send(msg){
+  if(S.role==="host")hostHandle(S.me.id,msg);
+  else if(S.conn&&S.conn.open)S.conn.send(msg);
+  else toast("Немає з'єднання з ведучим.");
+}
+function leave(){
+  if(S.role==="host"&&!confirm("Завершити кімнату? Гравці втратять зв'язок."))return;
+  LS.del("bunker_host");LS.del("bunker_client");
+  try{S.peer&&S.peer.destroy()}catch(e){}
+  S.peer=null;S.conn=null;S.conns={};S.role=null;S.view=null;S.game=null;S.status="";S.err="";history.replaceState(null,"",location.pathname+location.search);render();
+}
+
+// ================= ІНТЕРФЕЙС =================
+function shareLink(code){return location.href.split("#")[0]+"#"+code}
+function render(){
+  const app=$("#app");
+  if(!S.role||(!S.view&&!S.status)){app.innerHTML=homeHTML();return}
+  if(!S.view){app.innerHTML=`<h1>Бункер</h1>${S.err?`<div class="err">${esc(S.err)}</div>`:""}<div class="card"><p>${esc(S.status)}</p><button class="sec" data-a="leave">Скасувати</button></div>`;return}
+  app.innerHTML=gameHTML(S.view);
+}
+function homeHTML(){
+  const saved=LS.get("bunker_host"),hashCode=(location.hash||"").slice(1).toUpperCase();
+  const canResume=saved&&saved.game&&saved.me&&saved.me.id===S.me.id;
+  return `<h1>☢ Бункер</h1><p class="sub">Онлайн-гра на обговорення: доведіть, що саме ви маєте потрапити до бункера.</p>
+  ${S.err?`<div class="err">${esc(S.err)}</div>`:""}
+  <div class="card"><h3>Ваше ім'я</h3><input id="nm" maxlength="24" placeholder="Як вас звати?" value="${esc(S.me.name)}" style="width:100%;max-width:340px"></div>
+  ${hashCode?`<div class="card host"><h2>Вас запросили в гру ${esc(hashCode)}</h2><button data-a="joinHash">Приєднатися</button></div>`:""}
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr))">
+    <div class="card"><h2>Створити гру</h2><p class="muted">Ви станете ведучим. Тримайте цю вкладку відкритою до кінця гри.</p><button data-a="create">Створити кімнату</button>
+    ${canResume?`<p style="margin-top:12px"><button class="sec" data-a="resume">Продовжити свою гру ${esc(saved.game.code)}</button></p>`:""}</div>
+    <div class="card"><h2>Приєднатися</h2><div class="row"><input id="jc" maxlength="5" placeholder="Код кімнати" value="${esc(hashCode)}" style="text-transform:uppercase;width:150px"><button data-a="join">Увійти</button></div></div>
+  </div>
+  <details class="card"><summary>Правила гри</summary><ul class="rules">
+  <li>Сталася катастрофа. Місць у бункері вдвічі менше, ніж гравців.</li>
+  <li>Кожен отримує 9 прихованих карт (професія, біологія, здоров'я, хобі, фобія, характер, багаж, два факти) і 2 спецкарти.</li>
+  <li>Раунд 1: кожен відкриває «Професію» та ще одну карту. Далі — по одній карті за раунд.</li>
+  <li>Після відкриття — обговорення: переконайте інших, що ви корисні. Потім таємне голосування — гравця з найбільшою кількістю голосів виганяють.</li>
+  <li>Спецкарти можна використати будь-коли — ефект застосовує ведучий.</li>
+  <li>Гра завершується, коли живих гравців стає стільки, скільки місць у бункері.</li></ul></details>`;
+}
+function gameHTML(v){
+  const me=v.players.find(p=>p.id===v.me);const isHost=S.role==="host";
+  const al=v.players.filter(p=>p.alive);
+  const phaseName={lobby:"Очікування гравців",reveal:"Відкриття карт і обговорення",vote:"Голосування",tie:"Нічия",result:"Результат голосування",end:"Гру завершено"}[v.phase];
+  let h=`<div class="row" style="justify-content:space-between"><h1>☢ Бункер</h1><div class="row"><span class="tag acc">Кімната ${esc(v.code)}</span><button class="sec sm" data-a="leave">${isHost?"Закрити кімнату":"Вийти"}</button></div></div>`;
+  if(S.status)h+=`<div class="err">${esc(S.status)}</div>`;
+  if(v.phase==="lobby"){
+    h+=`<div class="card"><h2>Запросіть друзів</h2><div class="code">${esc(v.code)}</div>
+    <p class="muted">Надішліть посилання — відкривається з будь-якого пристрою, реєстрація не потрібна:</p>
+    <div class="row"><input readonly value="${esc(shareLink(v.code))}" style="flex:1;min-width:200px" id="lnk"><button class="sec" data-a="copy">Копіювати</button></div></div>`;
+    h+=`<div class="card"><h2>Гравці (${v.players.length})</h2>${v.players.map(p=>`<div class="row" style="padding:5px 0;justify-content:space-between"><span><span class="dot ${p.connected?"":"off"}"></span>${esc(p.name)} ${p.isHost?'<span class="tag acc">ведучий</span>':""} ${p.id===v.me?'<span class="tag">це ви</span>':""}</span>${isHost&&!p.isHost?`<button class="sec sm" data-a="kick" data-id="${esc(p.id)}">Видалити</button>`:""}</div>`).join("")}</div>`;
+    if(isHost){const g=S.game;const n=g.players.length-(g.hostPlays?0:1);
+      h+=`<div class="card host"><h2>Налаштування</h2>
+      <div class="row" style="margin-bottom:10px"><label><input type="checkbox" id="hp" ${g.hostPlays?"checked":""}> Ведучий теж грає</label></div>
+      <div class="row" style="margin-bottom:12px">Місць у бункері: <select id="pl"><option value="auto" ${g.placesAuto?"selected":""}>Авто (половина — ${Math.max(1,Math.floor(n/2))})</option>${Array.from({length:Math.max(1,n-1)},(_,i)=>i+1).map(i=>`<option value="${i}" ${!g.placesAuto&&g.places===i?"selected":""}>${i}</option>`).join("")}</select></div>
+      <button data-a="start" ${n<3?"disabled":""}>Почати гру</button> ${n<3?'<span class="muted">Потрібно щонайменше 3 гравці</span>':""}</div>`;
+    }else h+=`<p class="muted">Чекаємо, поки ведучий почне гру…</p>`;
+    return h;
+  }
+  // --- статус ---
+  h+=`<div class="banner"><div class="row" style="justify-content:space-between"><div><b>Раунд ${v.round}</b> · ${phaseName}<br><span class="muted">Місць у бункері: <b>${v.places}</b> · У грі: <b>${al.length}</b>${v.phase!=="end"?` · Треба вигнати ще: <b>${Math.max(0,al.length-v.places)}</b>`:""}</span></div><div class="timer" id="tmr"></div></div></div>`;
+  // --- катастрофа + бункер ---
+  h+=`<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr))">
+   <div class="card"><h2>💥 ${esc(v.catastrophe.name)}</h2><p>${esc(v.catastrophe.desc)}</p><p class="muted">Населення Землі, що вижило: ${v.survivors}%</p></div>
+   <div class="card"><h2>🛖 Бункер</h2><p>Площа: <b>${v.bunker.size} м²</b><br>Перебування: <b>${esc(v.bunker.duration)}</b><br>Запас їжі: <b>${esc(v.bunker.food)}</b></p><p class="muted" style="margin-bottom:4px">У бункері є:</p><ul style="margin:0;padding-left:18px">${v.bunker.items.map(i=>`<li>${esc(i)}</li>`).join("")}</ul></div></div>`;
+  // --- фаза-специфічне ---
+  if(v.phase==="vote"&&me&&me.alive){
+    const cands=al.filter(p=>p.id!==v.me&&(!v.candidates||v.candidates.includes(p.id)));
+    const voted=al.filter(p=>p.voted).length;
+    h+=`<div class="card host"><h2>🗳 Голосування</h2><p>${me.myVote?`Ваш голос: <b>${esc((v.players.find(p=>p.id===me.myVote)||{}).name)}</b> (можна змінити до підрахунку)`:"Оберіть, кого вигнати з бункера:"}</p>
+    <div class="votebtns">${cands.map(p=>`<button class="${me.myVote===p.id?"":"sec"}" data-a="vote" data-id="${esc(p.id)}">${esc(p.name)}</button>`).join("")}</div>
+    <p class="muted">Проголосували: ${voted} з ${al.length}</p></div>`;
+  }else if(v.phase==="vote"){h+=`<div class="card"><p>Іде голосування… Проголосували: ${al.filter(p=>p.voted).length} з ${al.length}</p></div>`}
+  if(v.phase==="tie")h+=`<div class="card"><h2>Нічия</h2><p>Між: <b>${v.tied.map(id=>esc(v.players.find(p=>p.id===id).name)).join(", ")}</b>. Ведучий вирішує: переголосування або вигнання.</p></div>`;
+  if(v.lastTally&&(v.phase==="result"||v.phase==="tie"||v.phase==="end"))h+=`<div class="card"><h3>Голоси</h3>${v.lastTally.map(x=>`${esc(x.name)} — <b>${x.n}</b>`).join(" · ")}</div>`;
+  if(v.phase==="result"&&v.lastExcluded){const p=v.players.find(x=>x.id===v.lastExcluded);h+=`<div class="card"><h2>🚪 Вигнано: ${esc(p.name)}</h2><p class="muted">Усі карти гравця відкрито в таблиці нижче.</p></div>`}
+  if(v.phase==="end"){const s=al;h+=`<div class="card host"><h2>🏁 У бункер потрапили</h2><p style="font-size:18px"><b>${s.map(p=>esc(p.name)).join(", ")}</b></p><p class="muted">Усі карти відкрито. Обговоріть: чи зможе ця група вижити й відродити людство?</p></div>`}
+  // --- мої карти ---
+  if(me&&me.cards){
+    const lim=v.round===1?2:1,left=Math.max(0,lim-me.revealed);
+    const canRev=v.phase==="reveal"&&me.alive&&left>0;
+    h+=`<div class="card"><div class="row" style="justify-content:space-between"><h2>Мої карти ${me.alive?"":'<span class="tag red">вигнаний</span>'}</h2>${v.phase==="reveal"&&me.alive?`<span class="tag ${left?"acc":""}">Можна відкрити ще: ${left}</span>`:""}</div>
+    ${v.round===1&&v.phase==="reveal"&&me.revealed===0?'<p class="muted">Спершу відкрийте «Професію».</p>':""}
+    <div class="grid">${me.cards.map(c=>`<div class="mycard ${c.revealed?"rev":""}"><div class="k">${KNAME[c.k]}</div><div class="v">${esc(c.text)}</div>${c.revealed?'<span class="tag acc">відкрито всім</span>':`<button class="sm" data-a="reveal" data-k="${c.k}" ${canRev&&!(v.round===1&&me.revealed===0&&c.k!=="prof")?"":"disabled"}>Відкрити</button>`}</div>`).join("")}
+    ${me.specials.map((s,i)=>`<div class="mycard special"><div class="k">Спецкарта ${i+1}</div><div class="v">${esc(s.text)}</div>${s.used?'<span class="tag">використано</span>':`<button class="sec sm" data-a="special" data-i="${i}" ${v.phase==="end"?"disabled":""}>Використати</button>`}</div>`).join("")}</div></div>`;
+  }else if(!me){h+=`<div class="card"><p class="muted">Ви ведете гру без власних карт.</p></div>`}
+  // --- таблиця гравців ---
+  h+=`<div class="card"><h2>Гравці</h2><div class="ptable"><table><thead><tr><th>Гравець</th>${KEYS.map(([,n])=>`<th>${n}</th>`).join("")}<th>Спецкарти</th></tr></thead><tbody>
+  ${v.players.map(p=>`<tr class="${p.alive?"":"out"} ${p.id===v.me?"me":""}"><td style="white-space:nowrap"><span class="dot ${p.connected?"":"off"}"></span>${esc(p.name)}${v.phase==="vote"&&p.alive&&p.voted?" ✓":""}</td>
+  ${(p.cards||[]).map(c=>c.revealed||(v.phase==="end"&&c.text)?`<td>${esc(c.text)}</td>`:`<td class="hid">${p.id===v.me?'<span class="muted">(приховано)</span>':"?"}</td>`).join("")}
+  <td>${p.specials.filter(s=>s.used).map(s=>`<div class="muted" style="font-size:12px">⚡ ${esc(s.text)}</div>`).join("")}</td></tr>`).join("")}</tbody></table></div></div>`;
+  // --- журнал ---
+  h+=`<div class="card"><h2>Журнал</h2><div class="log">${v.log.slice().reverse().map(l=>`<div>${esc(l.m)}</div>`).join("")}</div></div>`;
+  if(isHost)h+=hostPanel(v);
+  return h;
+}
+function hostPanel(v){
+  const g=S.game,ui=S.ui,al=g.players.filter(p=>p.alive);
+  const popt=(list,sel)=>list.map(p=>`<option value="${esc(p.id)}" ${sel===p.id?"selected":""}>${esc(p.name)}</option>`).join("");
+  const kopt=sel=>KEYS.map(([k,n])=>`<option value="${k}" ${sel===k?"selected":""}>${n}</option>`).join("");
+  let b="";
+  if(g.phase==="reveal")b=`<button data-a="toVote">Перейти до голосування</button><button class="sec" data-a="nextRound">Наступний раунд без голосування</button>`;
+  if(g.phase==="vote")b=`<button data-a="tally">Підрахувати голоси</button><button class="sec" data-a="nextRound">Скасувати голосування → наступний раунд</button>`;
+  if(g.phase==="tie")b=`<button data-a="revote">Переголосувати між ними</button>${g.tied.map(id=>`<button class="red" data-a="exclude" data-id="${esc(id)}">Вигнати ${esc(gp(id).name)}</button>`).join("")}`;
+  if(g.phase==="result")b=`<button data-a="nextRound">Наступний раунд</button>`;
+  if(g.phase==="end")b=`<button data-a="again">Нова гра з тими ж гравцями</button>`;
+  return `<div class="card host"><h2>🎙 Панель ведучого</h2>
+  <div class="row" style="margin-bottom:12px">${b}${g.phase!=="end"?`<button class="sec" data-a="end">Завершити гру</button>`:""}</div>
+  <div class="row" style="margin-bottom:12px">Таймер: <button class="sec sm" data-a="timer" data-s="30">30 с</button><button class="sec sm" data-a="timer" data-s="60">1 хв</button><button class="sec sm" data-a="timer" data-s="120">2 хв</button><button class="sec sm" data-a="timer" data-s="0">Стоп</button></div>
+  <details><summary>Інструменти для спецкарт</summary><div style="display:flex;flex-direction:column;gap:12px;margin-top:10px">
+   <div class="row">Місця в бункері: <b>${g.places}</b> <button class="sec sm" data-a="places" data-d="1">+1</button><button class="sec sm" data-a="places" data-d="-1">−1</button><button class="sec sm" data-a="addItem">+ предмет у бункер</button></div>
+   <div class="row">Замінити карту: <select data-u="rrP">${popt(g.players,ui.rrP)}</select><select data-u="rrK">${kopt(ui.rrK)}</select><button class="sec sm" data-a="reroll">Замінити</button></div>
+   <div class="row">Обмін: <select data-u="swK">${kopt(ui.swK)}</select> між <select data-u="swA">${popt(g.players,ui.swA)}</select> і <select data-u="swB">${popt(g.players,ui.swB||(g.players[1]||{}).id)}</select><button class="sec sm" data-a="swap">Обміняти</button></div>
+   <div class="row">Змусити відкрити: <select data-u="fP">${popt(al,ui.fP)}</select><select data-u="fK">${kopt(ui.fK)}</select><button class="sec sm" data-a="force">Відкрити</button></div>
+   <div class="row">Вигнати / повернути: <select data-u="xP">${popt(g.players,ui.xP)}</select><button class="red sm" data-a="exclude2">Вигнати</button><button class="sec sm" data-a="restore">Повернути в гру</button></div>
+  </div></details></div>`;
+}
+// --- таймер ---
+setInterval(()=>{const el=$("#tmr");if(!el||!S.view)return;const end=S.view.timerEnd;if(!end){el.textContent="";return}
+  const left=Math.max(0,Math.round((end-(Date.now()+S.clockOff))/1000));el.textContent=`⏱ ${Math.floor(left/60)}:${String(left%60).padStart(2,"0")}`;el.style.color=left<=10?"var(--red)":""},250);
+
+// --- події ---
+function needName(){const el=$("#nm");const n=(el?el.value:S.me.name).trim();if(!n){toast("Введіть своє ім'я");el&&el.focus();return false}S.me.name=n.slice(0,24);LS.set("bunker_name",S.me.name);return true}
+document.addEventListener("change",e=>{
+  const u=e.target.dataset&&e.target.dataset.u;if(u){S.ui[u]=e.target.value;return}
+  if(e.target.id==="hp")H.hostPlays(e.target.checked);
+  if(e.target.id==="pl")H.setPlaces(e.target.value);
+});
+document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.id==="jc")$('[data-a="join"]').click()});
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-a]");if(!b)return;const a=b.dataset.a,d=b.dataset;
+  const sel=k=>{const el=document.querySelector(`[data-u="${k}"]`);return el?el.value:null};
+  switch(a){
+    case"create":if(needName()){S.err="";hostCreate(mkCode(),false)}break;
+    case"resume":{const s=LS.get("bunker_host");if(!s)return;S.game=s.game;S.me.name=s.me.name;S.err="";hostCreate(s.game.code,true);break}
+    case"join":{if(!needName())return;const c=($("#jc").value||"").trim();if(c.length<4)return toast("Введіть код кімнати");clientJoin(c);break}
+    case"joinHash":if(needName())clientJoin(location.hash.slice(1));break;
+    case"leave":if(!S.view&&S.role==="client"){try{S.peer&&S.peer.destroy()}catch(_){}S.peer=null;S.role=null;S.status="";render();return}leave();break;
+    case"copy":{const l=$("#lnk");const t=l.value;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast("Посилання скопійовано")).catch(()=>{l.select();document.execCommand("copy");toast("Посилання скопійовано")});break}
+    case"reveal":send({t:"reveal",k:d.k});break;
+    case"special":if(confirm("Використати цю спецкарту? Її побачать усі гравці."))send({t:"special",i:+d.i});break;
+    case"vote":send({t:"vote",target:d.id});break;
+    case"kick":H.kick(d.id);break;
+    case"start":H.start();break;
+    case"toVote":H.toVote();break;
+    case"tally":H.tally();break;
+    case"nextRound":H.nextRound();break;
+    case"revote":H.revote();break;
+    case"exclude":H.exclude(d.id);break;
+    case"exclude2":{const id=sel("xP");const p=gp(id);if(p&&p.alive&&confirm(`Вигнати ${p.name}?`))H.exclude(id);break}
+    case"restore":{const p=gp(sel("xP"));if(p&&!p.alive)H.restore(p.id);break}
+    case"end":if(confirm("Завершити гру зараз?"))H.end();break;
+    case"again":H.again();break;
+    case"timer":H.timer(+d.s);break;
+    case"places":H.places(+d.d);break;
+    case"addItem":H.addItem();break;
+    case"reroll":H.reroll(sel("rrP"),sel("rrK"));break;
+    case"swap":H.swap(sel("swK"),sel("swA"),sel("swB"));break;
+    case"force":H.force(sel("fP"),sel("fK"));break;
+  }
+});
+// автоматичне перепідключення гравця після оновлення сторінки
+(function boot(){
+  const c=LS.get("bunker_client"),hash=(location.hash||"").slice(1).toUpperCase();
+  if(c&&c.code&&S.me.name&&(!hash||hash===c.code))clientJoin(c.code);else render();
+})();
+</script>
+</body>
+</html>
