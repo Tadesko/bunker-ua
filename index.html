@@ -4,64 +4,142 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Бункер — онлайн-гра українською</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Oswald:wght@500;600;700&family=Rubik:wght@400;500;600&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#121410;--panel:#1c1f19;--panel2:#252920;--line:#353a2e;--text:#e8e6dc;--muted:#9a9a8a;--acc:#e0a526;--acc2:#b8841a;--red:#d9534f;--green:#6fbf73;--blue:#5aa3d6}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh}
-body:before{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(135deg,transparent 0 22px,rgba(224,165,38,.025) 22px 44px)}
-.wrap{max-width:980px;margin:0 auto;padding:16px 14px 80px;position:relative}
-h1{font-size:34px;letter-spacing:.08em;margin:6px 0 2px;text-transform:uppercase;color:var(--acc)}
-h2{font-size:18px;margin:0 0 10px;text-transform:uppercase;letter-spacing:.05em}
-h3{font-size:15px;margin:0 0 6px}
-.sub{color:var(--muted);margin:0 0 18px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;margin:0 0 14px}
+:root{--bg:#090a08;--steel:#15170f;--steel2:#1d2017;--steel3:#262a1e;--line:rgba(245,165,36,.16);--line2:rgba(245,165,36,.38);--text:#ece6d4;--muted:#958f7b;--acc:#f5a524;--acc2:#c47d0e;--rust:#b4471b;--red:#e5484d;--green:#9be15d;--blue:#58c4d8;
+--fh:"Russo One",Impact,sans-serif;--fl:"Oswald","Arial Narrow",sans-serif;--fb:"Rubik",system-ui,sans-serif;--fm:"IBM Plex Mono",ui-monospace,monospace}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--bg)}
+body{margin:0;color:var(--text);font:16px/1.5 var(--fb);min-height:100vh;overflow-x:clip;
+background:radial-gradient(120% 70% at 50% -10%,rgba(196,90,20,.33),transparent 60%),radial-gradient(60% 50% at 85% 110%,rgba(229,72,77,.12),transparent 70%),var(--bg)}
+#city{position:fixed;left:0;right:0;bottom:0;height:46vh;z-index:0;pointer-events:none;opacity:.8}
+#ash{position:fixed;inset:0;z-index:1;pointer-events:none}
+body:after{content:"";position:fixed;inset:0;z-index:50;pointer-events:none;
+background:repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0 1px,transparent 1px 3px),radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.65));mix-blend-mode:multiply}
+body:before{content:"";position:fixed;inset:-50%;z-index:49;pointer-events:none;opacity:.07;
+background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");animation:grain .6s steps(4) infinite}
+@keyframes grain{0%{transform:translate(0,0)}25%{transform:translate(-3%,2%)}50%{transform:translate(2%,-3%)}75%{transform:translate(-2%,-1%)}}
+.wrap{max-width:1180px;margin:0 auto;padding:18px 16px 120px;position:relative;z-index:2}
+h1,h2{font-family:var(--fh);font-weight:400;text-transform:uppercase;letter-spacing:.04em;margin:0}
+h2{font-size:19px;margin:0 0 12px;color:#f3dcae}
+h3{font-family:var(--fl);font-weight:600;font-size:15px;text-transform:uppercase;letter-spacing:.08em;margin:0 0 8px;color:var(--acc)}
+p{margin:0 0 10px}
+.sub{color:var(--muted);font-size:17px;max-width:52ch}
+.muted{color:var(--muted)}
+/* логотип */
+.logo{display:flex;align-items:center;gap:14px}
+.logo svg{width:46px;height:46px;flex:none;filter:drop-shadow(0 0 14px rgba(245,165,36,.55));animation:spin 30s linear infinite}
+.logo span{text-transform:uppercase;font-family:var(--fh);font-size:40px;line-height:1;letter-spacing:.14em;background:linear-gradient(180deg,#ffd77a,#f5a524 45%,#b4471b);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 18px rgba(245,120,30,.45));animation:flicker 7s infinite}
+.logo.big svg{width:74px;height:74px}.logo.big span{font-size:clamp(52px,9vw,96px)}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes flicker{0%,92%,100%{opacity:1}93%{opacity:.45}94%{opacity:1}96%{opacity:.7}97%{opacity:1}}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 16px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+/* панелі */
+.card{position:relative;background:linear-gradient(180deg,rgba(38,42,30,.86),rgba(18,20,14,.92));border:1px solid var(--line);border-radius:4px;padding:18px;margin:0 0 16px;box-shadow:0 18px 40px -20px rgba(0,0,0,.9),inset 0 1px 0 rgba(255,255,255,.04);backdrop-filter:blur(3px)}
+.card:before,.card:after{content:"";position:absolute;width:6px;height:6px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#8d8a7a,#2b2a22);top:7px;left:7px;box-shadow:calc(100% * 0) 0 0}
+.card:after{left:auto;right:7px}
+.host{border-color:var(--line2)}
+.host:before{content:"";position:absolute;inset:0 0 auto 0;width:auto;height:5px;border-radius:4px 4px 0 0;background:repeating-linear-gradient(-45deg,var(--acc) 0 10px,#151209 10px 20px);opacity:.9}
+.host h2{color:var(--acc)}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
-input,select{background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:10px 12px;font:inherit;min-width:0}
-input:focus,select:focus{outline:2px solid var(--acc);outline-offset:0}
-button{background:var(--acc);color:#1a1405;border:0;border-radius:8px;padding:10px 14px;font:inherit;font-weight:650;cursor:pointer}
-button:hover{background:#f0b53a}
-button.sec{background:var(--panel2);color:var(--text);border:1px solid var(--line);font-weight:500}
-button.sec:hover{border-color:var(--acc)}
-button.red{background:var(--red);color:#fff}
-button.sm{padding:6px 10px;font-size:13px}
-button:disabled{opacity:.45;cursor:not-allowed}
-.tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;background:var(--panel2);border:1px solid var(--line);color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.lbl{font-family:var(--fl);font-size:13px;letter-spacing:.18em;text-transform:uppercase;color:var(--acc);margin:0 0 8px;display:block}
+.lbl.red{color:var(--red)}
+/* поля та кнопки */
+input,select{background:#0c0d09;border:1px solid var(--line2);color:var(--text);border-radius:3px;padding:12px 14px;font:16px var(--fm);min-height:46px}
+input::placeholder{color:#6b6758}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button{font-family:var(--fl);font-weight:600;font-size:16px;letter-spacing:.08em;text-transform:uppercase;background:linear-gradient(180deg,#ffbf47,#e08f0c);color:#1a1003;border:0;border-radius:3px;padding:12px 18px;min-height:46px;cursor:pointer;box-shadow:0 0 0 1px rgba(0,0,0,.4),0 8px 24px -10px rgba(245,165,36,.8);transition:transform .12s,filter .12s}
+button:hover{filter:brightness(1.1);transform:translateY(-1px)}
+button:active{transform:translateY(1px)}
+button.sec{background:rgba(12,13,9,.7);color:var(--text);border:1px solid var(--line2);box-shadow:none;font-weight:500}
+button.sec:hover{border-color:var(--acc);color:var(--acc)}
+button.red{background:linear-gradient(180deg,#f0625f,#b9262b);color:#fff;box-shadow:0 8px 24px -10px rgba(229,72,77,.9)}
+button.sm{padding:7px 12px;font-size:13px;min-height:36px}
+button:disabled{opacity:.35;cursor:not-allowed;transform:none;filter:grayscale(1)}
+.tag{display:inline-block;font:500 12px/1.4 var(--fl);letter-spacing:.1em;text-transform:uppercase;padding:3px 9px;border-radius:2px;background:rgba(0,0,0,.35);border:1px solid var(--line);color:var(--muted)}
 .tag.acc{color:var(--acc);border-color:var(--acc2)}
 .tag.red{color:var(--red);border-color:var(--red)}
 .tag.green{color:var(--green);border-color:var(--green)}
-.muted{color:var(--muted)}
-.code{font-size:30px;font-weight:800;letter-spacing:.25em;color:var(--acc)}
-.mycard{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:6px}
-.mycard.rev{border-color:var(--acc2)}
-.mycard .k{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
-.mycard .v{font-weight:600}
-.special{border-style:dashed;border-color:var(--blue)}
+/* головна */
+.hero{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:28px;align-items:center;min-height:calc(100vh - 160px)}
+.hero .tagline{font-family:var(--fl);font-size:clamp(20px,2.6vw,28px);text-transform:uppercase;letter-spacing:.06em;color:#f3dcae;margin:18px 0 8px}
+.vault{position:relative;aspect-ratio:1;width:100%;max-width:470px;margin:0 auto}
+.vault svg{width:100%;height:100%;filter:drop-shadow(0 30px 60px rgba(0,0,0,.9)) drop-shadow(0 0 40px rgba(245,120,30,.18))}
+.vault .wheel{transform-origin:250px 250px;animation:spin 40s linear infinite}
+.vault .lamp{animation:blink 1.6s infinite}
+@keyframes blink{0%,60%{opacity:1}61%,100%{opacity:.15}}
+.join{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+.join .card{margin:0}
+.invite{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc),0 0 40px -10px rgba(245,165,36,.7)}
+@media(max-width:860px){.hero{grid-template-columns:1fr;min-height:0}.vault{max-width:260px;order:-1}.join{grid-template-columns:1fr}}
+/* лобі */
+.code{display:flex;gap:8px;margin:6px 0 14px}
+.code b{font:400 clamp(30px,6vw,46px)/1 var(--fh);color:var(--acc);background:#0c0d09;border:1px solid var(--line2);border-radius:3px;width:1.4em;padding:10px 0;text-align:center;text-shadow:0 0 16px rgba(245,165,36,.6)}
+/* статус */
+.banner{position:relative;font-family:var(--fm);background:linear-gradient(90deg,rgba(245,165,36,.14),rgba(0,0,0,.35) 60%);border:1px solid var(--line2);border-left:5px solid var(--acc);padding:12px 16px;border-radius:3px;margin:0 0 16px}
+.banner b{color:var(--acc);font-family:var(--fl);font-size:20px;letter-spacing:.08em;text-transform:uppercase}
+.banner .muted b{font-family:var(--fm);font-size:15px;color:var(--text)}
+.phase:after{content:"▌";animation:blink 1s steps(1) infinite;color:var(--acc);margin-left:4px}
+.timer{font:600 34px/1 var(--fm);color:var(--acc);text-shadow:0 0 18px rgba(245,165,36,.7);font-variant-numeric:tabular-nums}
+/* катастрофа та бункер */
+.cata{border-color:rgba(229,72,77,.5);background:radial-gradient(120% 90% at 100% 0,rgba(229,72,77,.25),transparent 60%),linear-gradient(180deg,rgba(40,18,14,.9),rgba(16,10,8,.95));animation:alarm 3.2s ease-in-out infinite}
+.cata h2{font-size:clamp(22px,3vw,30px);color:#ffb3a8;text-shadow:0 0 20px rgba(229,72,77,.5)}
+.cata .pct{font:600 13px var(--fm);color:var(--red)}
+@keyframes alarm{0%,100%{box-shadow:0 0 0 0 rgba(229,72,77,0),0 18px 40px -20px #000}50%{box-shadow:0 0 34px -6px rgba(229,72,77,.55),0 18px 40px -20px #000}}
+.blueprint{border-color:rgba(88,196,216,.4);background:linear-gradient(rgba(88,196,216,.08) 1px,transparent 1px) 0 0/22px 22px,linear-gradient(90deg,rgba(88,196,216,.08) 1px,transparent 1px) 0 0/22px 22px,linear-gradient(180deg,#0c1a1d,#081114)}
+.blueprint h2,.blueprint .lbl{color:var(--blue)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 12px}
+.stats div{border:1px dashed rgba(88,196,216,.35);padding:8px 10px;border-radius:2px}
+.stats small{display:block;font:500 11px var(--fl);letter-spacing:.14em;text-transform:uppercase;color:#7fb2bd}
+.stats b{font:400 20px var(--fh);color:#dff7fb}
+.items{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.items li{font:13px var(--fm);border:1px solid rgba(88,196,216,.35);padding:4px 8px;border-radius:2px;color:#cdeef4}
+/* досьє */
+.mycard{position:relative;background:linear-gradient(180deg,#22251b,#17190f);border:1px solid var(--line);border-radius:3px;padding:12px 12px 10px;display:flex;flex-direction:column;gap:8px;overflow:hidden}
+.mycard:before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--line2)}
+.mycard .k{font:600 12px var(--fl);text-transform:uppercase;letter-spacing:.16em;color:var(--muted)}
+.mycard .v{font:600 15px/1.35 var(--fm);color:#f4ecd6}
+.mycard.rev{border-color:var(--acc2);background:linear-gradient(180deg,#2c2512,#18150b)}
+.mycard.rev:before{background:var(--acc)}
+.mycard .tag{align-self:flex-start}
+.special{border-style:dashed;border-color:rgba(88,196,216,.5);background:linear-gradient(180deg,#14232a,#0d1619)}
+.special:before{background:var(--blue)}
 .special .k{color:var(--blue)}
-table{width:100%;border-collapse:collapse;font-size:14px}
+/* таблиця */
 .ptable{overflow-x:auto}
-th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
-th{color:var(--muted);font-weight:500;font-size:12px;text-transform:uppercase;white-space:nowrap}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:9px 10px;border-bottom:1px solid rgba(245,165,36,.1);text-align:left;vertical-align:top}
+th{font:600 12px var(--fl);color:var(--muted);text-transform:uppercase;letter-spacing:.12em;white-space:nowrap;background:rgba(0,0,0,.3)}
+td{font-family:var(--fm);font-size:13px}
 td.hid{color:#5b5e52}
-tr.out td{opacity:.5;text-decoration:line-through}
+.redact{display:inline-block;height:12px;width:68px;background:#050504;border-radius:1px;vertical-align:middle;box-shadow:inset 0 0 0 1px #1e1e18}
+tr.out td{opacity:.42;text-decoration:line-through;text-decoration-color:var(--red)}
 tr.me td:first-child{color:var(--acc);font-weight:700}
-.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--green);margin-right:6px}
-.dot.off{background:var(--red)}
-.log{max-height:220px;overflow:auto;font-size:14px}
-.log div{padding:4px 0;border-bottom:1px dashed var(--line)}
-.banner{background:linear-gradient(90deg,rgba(224,165,38,.18),transparent);border-left:4px solid var(--acc);padding:10px 12px;border-radius:8px;margin:0 0 14px}
-.timer{font-size:26px;font-weight:800;color:var(--acc);font-variant-numeric:tabular-nums}
-.votebtns{display:flex;gap:8px;flex-wrap:wrap}
-.host{border-color:var(--acc2)}
-.host h2{color:var(--acc)}
-details summary{cursor:pointer;font-weight:650}
-.err{background:rgba(217,83,79,.15);border:1px solid var(--red);padding:10px;border-radius:8px;margin:0 0 12px}
-.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--acc);padding:10px 16px;border-radius:10px;z-index:9;max-width:90vw}
-.rules li{margin:4px 0}
-@media(max-width:600px){h1{font-size:26px}.code{font-size:24px}}
+td:first-child{font-family:var(--fb);font-size:14px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--green);margin-right:7px;box-shadow:0 0 8px var(--green)}
+.dot.off{background:var(--red);box-shadow:0 0 8px var(--red)}
+/* журнал */
+.log{max-height:240px;overflow:auto;font:13px/1.5 var(--fm);color:#cfc8b2}
+.log div{padding:6px 0;border-bottom:1px dashed rgba(245,165,36,.12)}
+.log div:first-child{color:var(--acc)}
+.log div:before{content:"> ";color:var(--acc2)}
+/* голосування та результат */
+.votebtns{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 10px}
+.stamp{display:inline-block;transform:rotate(-6deg);font:400 clamp(24px,4vw,36px) var(--fh);color:var(--red);border:4px double var(--red);padding:4px 16px;letter-spacing:.08em;text-shadow:0 0 18px rgba(229,72,77,.5);margin:4px 0 10px}
+.err{background:rgba(229,72,77,.14);border:1px solid var(--red);padding:12px 14px;border-radius:3px;margin:0 0 14px;font-family:var(--fm)}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#14150f;border:1px solid var(--acc);padding:12px 18px;border-radius:3px;z-index:60;max-width:90vw;font-family:var(--fm);box-shadow:0 10px 40px rgba(0,0,0,.8)}
+.rules li{margin:6px 0}
+ol.rules,ul.rules{padding-left:22px}
+details summary{cursor:pointer;font:600 15px var(--fl);letter-spacing:.08em;text-transform:uppercase;color:var(--acc)}
+label{font-family:var(--fb)}
+@media(max-width:600px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.mycard{padding:10px 9px}.mycard .v{font-size:13px}.logo span{font-size:30px}.logo svg{width:36px;height:36px}.card{padding:15px}.stats{grid-template-columns:1fr 1fr 1fr}.stats b{font-size:16px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}#ash{display:none}}
 </style>
 </head>
 <body>
+<svg id="city" preserveAspectRatio="none" aria-hidden="true"></svg><canvas id="ash" aria-hidden="true"></canvas>
 <div class="wrap" id="app"></div>
 <div id="toast" class="toast" style="display:none"></div>
 
@@ -106,6 +184,9 @@ food:["1 місяць","3 місяці","6 місяців","1 рік","2 рок�
 };
 const KEYS=[["prof","Професія"],["bio","Біологія"],["health","Здоров'я"],["hobby","Хобі"],["phobia","Фобія"],["trait","Характер"],["bag","Багаж"],["fact1","Факт №1"],["fact2","Факт №2"]];
 const KNAME=Object.fromEntries(KEYS);
+const TREFOIL=`<svg viewBox="-50 -50 100 100" aria-hidden="true"><circle r="49" fill="#f5a524"/><g fill="#14100a"><circle r="10"/><path d="M-22.0,-38.11 A44,44 0 0 1 22.0,-38.11 L7.5,-12.99 A15,15 0 0 0 -7.5,-12.99Z"/><path d="M44.0,0.0 A44,44 0 0 1 22.0,38.11 L7.5,12.99 A15,15 0 0 0 15.0,0.0Z"/><path d="M-22.0,38.11 A44,44 0 0 1 -44.0,0.0 L-15.0,0.0 A15,15 0 0 0 -7.5,12.99Z"/></g></svg>`;
+const VAULT=`<svg viewBox="0 0 500 500" role="img" aria-label="Гермодвері бункера"><defs><pattern id="haz" width="28" height="28" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="28" height="28" fill="#14110a"/><rect width="14" height="28" fill="#f5a524"/></pattern><radialGradient id="door" cx="40%" cy="35%" r="75%"><stop offset="0" stop-color="#5b5a4b"/><stop offset=".55" stop-color="#2e2f26"/><stop offset="1" stop-color="#15160f"/></radialGradient><radialGradient id="bolt" cx="35%" cy="35%"><stop offset="0" stop-color="#c9c4ad"/><stop offset="1" stop-color="#3a392f"/></radialGradient><linearGradient id="steelH" x1="0" x2="1"><stop offset="0" stop-color="#3a3a30"/><stop offset=".5" stop-color="#a39f88"/><stop offset="1" stop-color="#3a3a30"/></linearGradient><radialGradient id="rust" cx="70%" cy="75%" r="40%"><stop offset="0" stop-color="#b4471b" stop-opacity=".55"/><stop offset="1" stop-color="#b4471b" stop-opacity="0"/></radialGradient></defs><circle cx="250" cy="250" r="246" fill="#0c0c09" stroke="#3b3a30" stroke-width="4"/><circle cx="250" cy="250" r="236" fill="url(#haz)"/><circle cx="250" cy="250" r="214" fill="#1b1c15" stroke="#000" stroke-width="3"/><circle cx="250" cy="250" r="196" fill="url(#door)" stroke="#5e5c4c" stroke-width="2"/><circle cx="250" cy="250" r="196" fill="url(#rust)"/><circle cx="250" cy="250" r="150" fill="none" stroke="#0e0f0a" stroke-width="3" opacity=".7"/><circle cx="250" cy="250" r="146" fill="none" stroke="#6d6a58" stroke-width="1" opacity=".5"/><circle cx="455.0" cy="250.0" r="9" fill="url(#bolt)"/><circle cx="427.5" cy="352.5" r="9" fill="url(#bolt)"/><circle cx="352.5" cy="427.5" r="9" fill="url(#bolt)"/><circle cx="250.0" cy="455.0" r="9" fill="url(#bolt)"/><circle cx="147.5" cy="427.5" r="9" fill="url(#bolt)"/><circle cx="72.5" cy="352.5" r="9" fill="url(#bolt)"/><circle cx="45.0" cy="250.0" r="9" fill="url(#bolt)"/><circle cx="72.5" cy="147.5" r="9" fill="url(#bolt)"/><circle cx="147.5" cy="72.5" r="9" fill="url(#bolt)"/><circle cx="250.0" cy="45.0" r="9" fill="url(#bolt)"/><circle cx="352.5" cy="72.5" r="9" fill="url(#bolt)"/><circle cx="427.5" cy="147.5" r="9" fill="url(#bolt)"/><g class="wheel"><rect x="242" y="128" width="16" height="122" rx="6" fill="url(#steelH)" transform="rotate(0 250 250)"/><circle cx="250" cy="122" r="16" fill="url(#bolt)" transform="rotate(0 250 250)"/><rect x="242" y="128" width="16" height="122" rx="6" fill="url(#steelH)" transform="rotate(60 250 250)"/><circle cx="250" cy="122" r="16" fill="url(#bolt)" transform="rotate(60 250 250)"/><rect x="242" y="128" width="16" height="122" rx="6" fill="url(#steelH)" transform="rotate(120 250 250)"/><circle cx="250" cy="122" r="16" fill="url(#bolt)" transform="rotate(120 250 250)"/><rect x="242" y="128" width="16" height="122" rx="6" fill="url(#steelH)" transform="rotate(180 250 250)"/><circle cx="250" cy="122" r="16" fill="url(#bolt)" transform="rotate(180 250 250)"/><rect x="242" y="128" width="16" height="122" rx="6" fill="url(#steelH)" transform="rotate(240 250 250)"/><circle cx="250" cy="122" r="16" fill="url(#bolt)" transform="rotate(240 250 250)"/><rect x="242" y="128" width="16" height="122" rx="6" fill="url(#steelH)" transform="rotate(300 250 250)"/><circle cx="250" cy="122" r="16" fill="url(#bolt)" transform="rotate(300 250 250)"/><circle cx="250" cy="250" r="128" fill="none" stroke="url(#steelH)" stroke-width="14"/><circle cx="250" cy="250" r="44" fill="url(#door)" stroke="#a39f88" stroke-width="4"/></g><g transform="translate(250 250) scale(.62)"><circle r="49" fill="#f5a524"/><g fill="#14100a"><circle r="10"/><path d="M-22.0,-38.11 A44,44 0 0 1 22.0,-38.11 L7.5,-12.99 A15,15 0 0 0 -7.5,-12.99Z"/><path d="M44.0,0.0 A44,44 0 0 1 22.0,38.11 L7.5,12.99 A15,15 0 0 0 15.0,0.0Z"/><path d="M-22.0,38.11 A44,44 0 0 1 -44.0,0.0 L-15.0,0.0 A15,15 0 0 0 -7.5,12.99Z"/></g></g><text x="250" y="408" text-anchor="middle" font-family="Russo One,Impact,sans-serif" font-size="22" letter-spacing="6" fill="#c9c4ad" opacity=".75">СХОВИЩЕ № 7</text><circle class="lamp" cx="250" cy="70" r="8" fill="#e5484d" style="filter:drop-shadow(0 0 8px #e5484d)"/></svg>`;
+const logo=big=>`<div class="logo${big?" big":""}">${TREFOIL}<span>Бункер</span></div>`;
 
 // ---------- Утиліти ----------
 const $=s=>document.querySelector(s);
@@ -367,31 +448,35 @@ function render(){
   const app=$("#app");
   if(S.overlay){app.innerHTML=S.overlay==="rules"?rulesHTML():cardsHTML();return}
   if(!S.role||(!S.view&&!S.status)){app.innerHTML=homeHTML();return}
-  if(!S.view){app.innerHTML=`<h1>Бункер</h1>${S.err?`<div class="err">${esc(S.err)}</div>`:""}<div class="card"><p>${esc(S.status)}</p><button class="sec" data-a="leave">Скасувати</button></div>`;return}
+  if(!S.view){app.innerHTML=`<div class="topbar">${logo(false)}</div>${S.err?`<div class="err">${esc(S.err)}</div>`:""}<div class="card"><p>${esc(S.status)}</p><button class="sec" data-a="leave">Скасувати</button></div>`;return}
   app.innerHTML=gameHTML(S.view);
 }
 function homeHTML(){
   const saved=LS.get("bunker_host"),hashCode=(location.hash||"").slice(1).toUpperCase();
   const canResume=saved&&saved.game&&saved.me&&saved.me.id===S.me.id;
-  return `<h1>☢ Бункер</h1><p class="sub">Онлайн-гра на обговорення: доведіть, що саме ви маєте потрапити до бункера.</p>
+  return `<section class="hero"><div>
+  ${logo(true)}
+  <p class="tagline">Світ згорів. Місць у бункері — лише для половини з вас.</p>
+  <p class="sub">Онлайн-гра на обговорення для компанії. Відкривай свої карти, переконуй, голосуй — і доведи, що саме ти маєш вижити.</p>
   ${S.err?`<div class="err">${esc(S.err)}</div>`:""}
-  <div class="card"><h3>Ваше ім'я</h3><input id="nm" maxlength="24" placeholder="Як вас звати?" value="${esc(S.me.name)}" style="width:100%;max-width:340px"></div>
-  ${hashCode?`<div class="card host"><h2>Вас запросили в гру ${esc(hashCode)}</h2><button data-a="joinHash">Приєднатися</button></div>`:""}
-  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr))">
-    <div class="card"><h2>Створити гру</h2><p class="muted">Ви станете ведучим. Тримайте цю вкладку відкритою до кінця гри.</p><button data-a="create">Створити кімнату</button>
-    ${canResume?`<p style="margin-top:12px"><button class="sec" data-a="resume">Продовжити свою гру ${esc(saved.game.code)}</button></p>`:""}</div>
-    <div class="card"><h2>Приєднатися</h2><div class="row"><input id="jc" maxlength="5" placeholder="Код кімнати" value="${esc(hashCode)}" style="text-transform:uppercase;width:150px"><button data-a="join">Увійти</button></div></div>
+  <div class="card ${hashCode?"invite":""}" style="margin-top:18px"><label class="lbl" for="nm">Ваше ім'я</label><input id="nm" maxlength="24" placeholder="Як вас звати?" value="${esc(S.me.name)}" style="width:100%">
+  ${hashCode?`<p style="margin:14px 0 10px">Вас запросили в сховище <b style="color:var(--acc);font-family:var(--fm)">${esc(hashCode)}</b></p><button data-a="joinHash" style="width:100%">Увійти до бункера</button>`:""}</div>
+  <div class="join">
+    <div class="card host"><h2>Створити гру</h2><p class="muted">Ви станете ведучим. Не закривайте вкладку до кінця гри.</p><button data-a="create" style="width:100%">Створити кімнату</button>
+    ${canResume?`<button class="sec" data-a="resume" style="width:100%;margin-top:10px">Продовжити гру ${esc(saved.game.code)}</button>`:""}</div>
+    <div class="card"><h2>Приєднатися</h2><p class="muted">Введіть код, який надіслав ведучий.</p><div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px"><input id="jc" maxlength="5" placeholder="КОД" value="${esc(hashCode)}" style="text-transform:uppercase;width:100%;letter-spacing:.3em;min-width:0"><button data-a="join">Увійти</button></div></div>
   </div>
-  <div class="row"><button class="sec" data-a="overlay" data-o="rules">📖 Правила гри</button><button class="sec" data-a="overlay" data-o="cards">🃏 Усі картки та катастрофи</button></div>`;
+  <div class="row" style="margin-top:16px"><button class="sec" data-a="overlay" data-o="rules">Правила гри</button><button class="sec" data-a="overlay" data-o="cards">Усі картки та катастрофи</button></div>
+  </div><div class="vault">${VAULT}</div></section>`;
 }
 function gameHTML(v){
   const me=v.players.find(p=>p.id===v.me);const isHost=S.role==="host";
   const al=v.players.filter(p=>p.alive);
   const phaseName={lobby:"Очікування гравців",reveal:"Відкриття карт і обговорення",vote:"Голосування",tie:"Нічия",result:"Результат голосування",end:"Гру завершено"}[v.phase];
-  let h=`<div class="row" style="justify-content:space-between"><h1>☢ Бункер</h1><div class="row"><span class="tag acc">Кімната ${esc(v.code)}</span><button class="sec sm" data-a="overlay" data-o="rules">Правила</button><button class="sec sm" data-a="overlay" data-o="cards">Усі картки</button><button class="sec sm" data-a="leave">${isHost?"Закрити кімнату":"Вийти"}</button></div></div>`;
+  let h=`<div class="topbar">${logo(false)}<div class="row"><span class="tag acc">Кімната ${esc(v.code)}</span><button class="sec sm" data-a="overlay" data-o="rules">Правила</button><button class="sec sm" data-a="overlay" data-o="cards">Усі картки</button><button class="sec sm" data-a="leave">${isHost?"Закрити кімнату":"Вийти"}</button></div></div>`;
   if(S.status)h+=`<div class="err">${esc(S.status)}</div>`;
   if(v.phase==="lobby"){
-    h+=`<div class="card"><h2>Запросіть друзів</h2><div class="code">${esc(v.code)}</div>
+    h+=`<div class="card"><h2>Запросіть друзів</h2><div class="code">${[...v.code].map(c=>`<b>${esc(c)}</b>`).join("")}</div>
     <p class="muted">Надішліть посилання — відкривається з будь-якого пристрою, реєстрація не потрібна:</p>
     <div class="row"><input readonly value="${esc(shareLink(v.code))}" style="flex:1;min-width:200px" id="lnk"><button class="sec" data-a="copy">Копіювати</button></div></div>`;
     h+=`<div class="card"><h2>Гравці (${v.players.length})</h2>${v.players.map(p=>`<div class="row" style="padding:5px 0;justify-content:space-between"><span><span class="dot ${p.connected?"":"off"}"></span>${esc(p.name)} ${p.isHost?'<span class="tag acc">ведучий</span>':""} ${p.id===v.me?'<span class="tag">це ви</span>':""}</span>${isHost&&!p.isHost?`<button class="sec sm" data-a="kick" data-id="${esc(p.id)}">Видалити</button>`:""}</div>`).join("")}</div>`;
@@ -404,23 +489,23 @@ function gameHTML(v){
     return h;
   }
   // --- статус ---
-  h+=`<div class="banner"><div class="row" style="justify-content:space-between"><div><b>Раунд ${v.round}</b> · ${phaseName}<br><span class="muted">Місць у бункері: <b>${v.places}</b> · У грі: <b>${al.length}</b>${v.phase!=="end"?` · Треба вигнати ще: <b>${Math.max(0,al.length-v.places)}</b>`:""}</span></div><div class="timer" id="tmr"></div></div></div>`;
+  h+=`<div class="banner"><div class="row" style="justify-content:space-between"><div><b>Раунд ${v.round}</b> <span class="phase">· ${phaseName}</span><br><span class="muted">Місць у бункері: <b>${v.places}</b> · У грі: <b>${al.length}</b>${v.phase!=="end"?` · Треба вигнати ще: <b>${Math.max(0,al.length-v.places)}</b>`:""}</span></div><div class="timer" id="tmr"></div></div></div>`;
   // --- катастрофа + бункер ---
   h+=`<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr))">
-   <div class="card"><h2>💥 ${esc(v.catastrophe.name)}</h2><p>${esc(v.catastrophe.desc)}</p><p class="muted">Населення Землі, що вижило: ${v.survivors}%</p></div>
-   <div class="card"><h2>🛖 Бункер</h2><p>Площа: <b>${v.bunker.size} м²</b><br>Перебування: <b>${esc(v.bunker.duration)}</b><br>Запас їжі: <b>${esc(v.bunker.food)}</b></p><p class="muted" style="margin-bottom:4px">У бункері є:</p><ul style="margin:0;padding-left:18px">${v.bunker.items.map(i=>`<li>${esc(i)}</li>`).join("")}</ul></div></div>`;
+   <div class="card cata"><span class="lbl red">⚠ Катастрофа</span><h2>${esc(v.catastrophe.name)}</h2><p>${esc(v.catastrophe.desc)}</p><p class="pct">ВИЖИЛО НАСЕЛЕННЯ ЗЕМЛІ: ${v.survivors}%</p></div>
+   <div class="card blueprint"><span class="lbl">Бункер · схема</span><div class="stats"><div><small>Площа</small><b>${v.bunker.size} м²</b></div><div><small>Жити</small><b>${esc(v.bunker.duration)}</b></div><div><small>Їжа</small><b>${esc(v.bunker.food)}</b></div></div><span class="lbl" style="margin-top:4px">Всередині</span><ul class="items">${v.bunker.items.map(i=>`<li>${esc(i)}</li>`).join("")}</ul></div></div>`;
   // --- фаза-специфічне ---
   if(v.phase==="vote"&&me&&me.alive){
     const cands=al.filter(p=>p.id!==v.me&&(!v.candidates||v.candidates.includes(p.id)));
     const voted=al.filter(p=>p.voted).length;
-    h+=`<div class="card host"><h2>🗳 Голосування</h2><p>${me.myVote?`Ваш голос: <b>${esc((v.players.find(p=>p.id===me.myVote)||{}).name)}</b> (можна змінити до підрахунку)`:"Оберіть, кого вигнати з бункера:"}</p>
+    h+=`<div class="card host"><h2>Голосування</h2><p>${me.myVote?`Ваш голос: <b>${esc((v.players.find(p=>p.id===me.myVote)||{}).name)}</b> (можна змінити до підрахунку)`:"Оберіть, кого вигнати з бункера:"}</p>
     <div class="votebtns">${cands.map(p=>`<button class="${me.myVote===p.id?"":"sec"}" data-a="vote" data-id="${esc(p.id)}">${esc(p.name)}</button>`).join("")}</div>
     <p class="muted">Проголосували: ${voted} з ${al.length}</p></div>`;
   }else if(v.phase==="vote"){h+=`<div class="card"><p>Іде голосування… Проголосували: ${al.filter(p=>p.voted).length} з ${al.length}</p></div>`}
   if(v.phase==="tie")h+=`<div class="card"><h2>Нічия</h2><p>Між: <b>${v.tied.map(id=>esc(v.players.find(p=>p.id===id).name)).join(", ")}</b>. Ведучий вирішує: переголосування або вигнання.</p></div>`;
   if(v.lastTally&&(v.phase==="result"||v.phase==="tie"||v.phase==="end"))h+=`<div class="card"><h3>Голоси</h3>${v.lastTally.map(x=>`${esc(x.name)} — <b>${x.n}</b>`).join(" · ")}</div>`;
-  if(v.phase==="result"){const ex=(v.lastExcludedAll||[]).map(id=>v.players.find(x=>x.id===id)).filter(Boolean);h+=ex.length?`<div class="card"><h2>🚪 Вигнано: ${ex.map(p=>esc(p.name)).join(", ")}</h2><p class="muted">Прощальна промова — 15 секунд. Усі карти вигнаних відкрито в таблиці нижче.</p></div>`:`<div class="card"><h2>Цього раунду ніхто не вигнаний</h2></div>`}
-  if(v.phase==="end"){const s=al;h+=`<div class="card host"><h2>🏁 У бункер потрапили</h2><p style="font-size:18px"><b>${s.map(p=>esc(p.name)).join(", ")}</b></p><p class="muted">Усі карти відкрито. Обговоріть: чи зможе ця група вижити й відродити людство?</p></div>`}
+  if(v.phase==="result"){const ex=(v.lastExcludedAll||[]).map(id=>v.players.find(x=>x.id===id)).filter(Boolean);h+=ex.length?`<div class="card"><div class="stamp">Вигнано</div><h2>${ex.map(p=>esc(p.name)).join(", ")}</h2><p class="muted">Прощальна промова — 15 секунд. Усі карти вигнаних відкрито в таблиці нижче.</p></div>`:`<div class="card"><h2>Цього раунду ніхто не вигнаний</h2></div>`}
+  if(v.phase==="end"){const s=al;h+=`<div class="card host"><span class="lbl">Двері зачинено</span><h2>У бункер потрапили</h2><p style="font-size:18px"><b>${s.map(p=>esc(p.name)).join(", ")}</b></p><p class="muted">Усі карти відкрито. Обговоріть: чи зможе ця група вижити й відродити людство?</p></div>`}
   // --- мої карти ---
   if(me&&me.cards){
     const lim=revealCount(v.round,v.startCount),left=Math.max(0,lim-me.revealed);
@@ -433,7 +518,7 @@ function gameHTML(v){
   // --- таблиця гравців ---
   h+=`<div class="card"><h2>Гравці</h2><div class="ptable"><table><thead><tr><th>Гравець</th>${KEYS.map(([,n])=>`<th>${n}</th>`).join("")}<th>Спецкарти</th></tr></thead><tbody>
   ${v.players.map(p=>`<tr class="${p.alive?"":"out"} ${p.id===v.me?"me":""}"><td style="white-space:nowrap"><span class="dot ${p.connected?"":"off"}"></span>${esc(p.name)}${v.phase==="vote"&&p.alive&&p.voted?" ✓":""}</td>
-  ${(p.cards||[]).map(c=>c.revealed||(v.phase==="end"&&c.text)?`<td>${esc(c.text)}</td>`:`<td class="hid">${p.id===v.me?'<span class="muted">(приховано)</span>':"?"}</td>`).join("")}
+  ${(p.cards||[]).map(c=>c.revealed||(v.phase==="end"&&c.text)?`<td>${esc(c.text)}</td>`:`<td class="hid">${p.id===v.me?'<span class="muted">(приховано)</span>':'<span class="redact"></span>'}</td>`).join("")}
   <td>${p.specials.filter(s=>s.used).map(s=>`<div class="muted" style="font-size:12px">⚡ ${esc(s.text)}</div>`).join("")}</td></tr>`).join("")}</tbody></table></div></div>`;
   // --- журнал ---
   h+=`<div class="card"><h2>Журнал</h2><div class="log">${v.log.slice().reverse().map(l=>`<div>${esc(l.m)}</div>`).join("")}</div></div>`;
@@ -450,7 +535,7 @@ function hostPanel(v){
   if(g.phase==="tie")b=`<button data-a="revote">Переголосувати між ними</button>${g.tied.map(id=>`<button class="red" data-a="exclude" data-id="${esc(id)}">Вигнати ${esc(gp(id).name)}</button>`).join("")}<button class="red" data-a="excludeAll">Вигнати всіх із нічиєї</button><button class="sec" data-a="nobody">Нікого не виганяти</button><div class="muted" style="width:100%">За правилами: спершу виправдання по 30 с і переголосування. Якщо знову нічия — у 1-му раунді нікого не виганяють, у наступних виганяють усіх із нічиєї.</div>`;
   if(g.phase==="result")b=`<button data-a="nextRound">Наступний раунд</button>`;
   if(g.phase==="end")b=`<button data-a="again">Нова гра з тими ж гравцями</button>`;
-  return `<div class="card host"><h2>🎙 Панель ведучого</h2>
+  return `<div class="card host"><h2>Панель ведучого</h2>
   <div class="row" style="margin-bottom:12px">${b}${g.phase!=="end"?`<button class="sec" data-a="end">Завершити гру</button>`:""}</div>
   <div class="row" style="margin-bottom:12px">Таймер: <button class="sec sm" data-a="timer" data-s="15">15 с</button><button class="sec sm" data-a="timer" data-s="30">30 с</button><button class="sec sm" data-a="timer" data-s="60">1 хв</button><button class="sec sm" data-a="timer" data-s="120">2 хв</button><button class="sec sm" data-a="timer" data-s="0">Стоп</button></div>
   <details><summary>Інструменти для спецкарт</summary><div style="display:flex;flex-direction:column;gap:12px;margin-top:10px">
@@ -466,7 +551,7 @@ function backBtn(){return `<button class="sec" data-a="overlay" data-o="">← ${
 function rulesHTML(){
   const rows=[["3–6",3,3,2],["7–8",3,2,2],["9–10",3,2,1],["11–12",2,2,1],["13–16",2,1,1]];
   const places=[];for(let n=3;n<=16;n++)places.push([n,Math.floor(n/2),n-Math.floor(n/2)]);
-  return `<div class="row" style="justify-content:space-between"><h1>📖 Правила</h1>${backBtn()}</div>
+  return `<div class="topbar">${logo(false)}${backBtn()}</div><h1 style="font-size:clamp(30px,5vw,48px);margin:0 0 18px;color:var(--acc)">Правила</h1>
   <div class="card"><h2>Суть гри</h2><p>Світ зруйнувала катастрофа. Ви знайшли бункер, але місць у ньому лише на половину групи. Кожен гравець — персонаж зі своєю професією, здоров'ям, звичками й секретами. Ваше завдання — переконати інших, що саме ви потрібні для виживання, і потрапити до бункера. Перемагають ті, хто опинився всередині.</p><p class="muted">Найкраще грати компанією від 6 до 15 людей, але можна й від 3.</p></div>
   <div class="card"><h2>Підготовка</h2><ul class="rules">
   <li>Ведучий відкриває сайт, вводить ім'я та натискає «Створити кімнату», а потім надсилає друзям посилання.</li>
@@ -506,13 +591,13 @@ function rulesHTML(){
 }
 function cardsHTML(){
   const sec=(t,arr,note)=>{const u=[...new Set(arr)];return `<div class="card"><h2>${t} <span class="tag">${u.length}</span></h2>${note?`<p class="muted">${note}</p>`:""}<div class="row" style="gap:6px">${u.map(x=>`<span class="tag" style="font-size:14px;color:var(--text)">${esc(x)}</span>`).join("")}</div></div>`};
-  return `<div class="row" style="justify-content:space-between"><h1>🃏 Усі картки</h1>${backBtn()}</div>
-  <div class="card"><h2>💥 Катастрофи <span class="tag">${D.catastrophes.length}</span></h2>${D.catastrophes.map(c=>`<div style="padding:8px 0;border-bottom:1px solid var(--line)"><b>${esc(c[0])}</b><br><span class="muted">${esc(c[1])}</span></div>`).join("")}</div>
+  return `<div class="topbar">${logo(false)}${backBtn()}</div><h1 style="font-size:clamp(30px,5vw,48px);margin:0 0 18px;color:var(--acc)">Усі картки</h1>
+  <div class="card"><h2>Катастрофи <span class="tag">${D.catastrophes.length}</span></h2>${D.catastrophes.map(c=>`<div style="padding:8px 0;border-bottom:1px solid var(--line)"><b>${esc(c[0])}</b><br><span class="muted">${esc(c[1])}</span></div>`).join("")}</div>
   ${sec("Професії",D.professions,"До професії додається випадковий стаж, який не перевищує вік персонажа.")}
   <div class="card"><h2>Біологія</h2><p class="muted">Генерується випадково: стать (чоловік або жінка) і вік від 18 до 80 років.</p></div>
   ${sec("Здоров'я",D.health)}${sec("Хобі",D.hobbies,"До хобі додається, скільки років персонаж ним займається.")}${sec("Фобії",D.phobias)}${sec("Характер",D.traits)}${sec("Багаж",D.baggage)}${sec("Факти",D.facts,"Кожен гравець отримує два різні факти.")}
-  ${sec("⚡ Спецкарти",D.specials,"Кожен отримує дві. Ефект застосовує ведучий через свою панель.")}
-  ${sec("🛖 Предмети в бункері",D.bunkerItems,"У бункері випадково опиняються 3 предмети.")}
+  ${sec("Спецкарти",D.specials,"Кожен отримує дві. Ефект застосовує ведучий через свою панель.")}
+  ${sec("Предмети в бункері",D.bunkerItems,"У бункері випадково опиняються 3 предмети.")}
   ${sec("Скільки жити в бункері",D.durations)}${sec("На скільки вистачить їжі",D.food)}
   <div class="row">${backBtn()}</div>`;
 }
@@ -563,6 +648,35 @@ document.addEventListener("click",e=>{
     case"force":H.force(sel("fP"),sel("fK"));break;
   }
 });
+// --- атмосфера: зруйноване місто та сажа ---
+(function city(){
+  const svg=document.getElementById("city");if(!svg)return;
+  const W=1600,H=400;svg.setAttribute("viewBox",`0 0 ${W} ${H}`);
+  const layer=(base,var_,minW,maxW,col,winP)=>{let x=-20,d=`M0 ${H}`,wins="";
+    while(x<W+20){const w=minW+Math.random()*(maxW-minW),h=base+Math.random()*var_;const top=H-h;
+      // зламаний дах
+      const b1=top+Math.random()*30,b2=top+Math.random()*40;
+      d+=` L${x.toFixed(0)} ${b1.toFixed(0)} L${(x+w*.35).toFixed(0)} ${top.toFixed(0)} L${(x+w*.6).toFixed(0)} ${(top+12+Math.random()*25).toFixed(0)} L${(x+w).toFixed(0)} ${b2.toFixed(0)}`;
+      if(Math.random()<.15){d+=` L${(x+w*.7).toFixed(0)} ${(top-40-Math.random()*60).toFixed(0)} L${(x+w*.74).toFixed(0)} ${b2.toFixed(0)}`}
+      for(let wy=Math.max(b1,b2)+14;wy<H-14;wy+=22)for(let wx=x+8;wx<x+w-12;wx+=16)if(Math.random()<winP)wins+=`<rect x="${wx.toFixed(0)}" y="${wy.toFixed(0)}" width="6" height="9" fill="#f5a524" opacity="${(.25+Math.random()*.5).toFixed(2)}"/>`;
+      x+=w+Math.random()*6}
+    return `<path d="${d} L${W} ${H}Z" fill="${col}"/>${wins}`};
+  svg.innerHTML=`<defs><linearGradient id="fog" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#090a08" stop-opacity="0"/><stop offset="1" stop-color="#090a08"/></linearGradient></defs>`
+    +layer(120,170,40,110,"#1c140e",.0)+layer(60,140,50,140,"#110d0a",.035)+`<rect width="${W}" height="${H}" fill="url(#fog)"/>`;
+})();
+(function ash(){
+  const c=document.getElementById("ash");if(!c||(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches))return;
+  const x=c.getContext("2d");if(!x)return;let W,H,P=[];
+  const size=()=>{W=c.width=innerWidth;H=c.height=innerHeight;const n=Math.min(110,Math.round(W*H/16000));P=Array.from({length:n},()=>mk(true))};
+  const mk=init=>({x:Math.random()*W,y:init?Math.random()*H:-10,r:.6+Math.random()*2.2,vy:.25+Math.random()*.7,vx:-.2+Math.random()*.4,ph:Math.random()*6.28,ember:Math.random()<.12});
+  addEventListener("resize",size);size();
+  (function tick(){x.clearRect(0,0,W,H);
+    for(const p of P){p.ph+=.012;p.y+=p.vy;p.x+=p.vx+Math.sin(p.ph)*.35;if(p.y>H+10||p.x<-10||p.x>W+10)Object.assign(p,mk(false));
+      x.beginPath();x.arc(p.x,p.y,p.r,0,6.283);
+      if(p.ember){x.fillStyle=`rgba(255,${130+((p.ph*40)%60)|0},40,${.55+.35*Math.sin(p.ph*3)})`;x.shadowColor="#ff8a1e";x.shadowBlur=8}else{x.fillStyle="rgba(200,190,170,.35)";x.shadowBlur=0}
+      x.fill()}
+    requestAnimationFrame(tick)})();
+})();
 // автоматичне перепідключення гравця після оновлення сторінки
 (function boot(){
   const c=LS.get("bunker_client"),hash=(location.hash||"").slice(1).toUpperCase();
