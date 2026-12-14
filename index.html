@@ -243,6 +243,69 @@ function newCardText(key,p){
 const S={role:null,peer:null,conn:null,conns:{},peerToPid:{},me:{id:LS.get("bunker_cid")||uid(),name:LS.get("bunker_name")||""},game:null,view:null,clockOff:0,ui:{},status:"",err:"",reconnectT:null};
 LS.set("bunker_cid",S.me.id);
 
+// ================= АКАУНТИ ТА РЕЙТИНГ (Firebase) =================
+const FB_CONFIG=null; // заповнюється після налаштування Firebase
+const FB={user:null,auth:null,db:null};
+const LOCAL_ID=S.me.id;
+function safeUrl(u){u=String(u||"");return /^https:\/\/[^\s"'<>]+$/.test(u)?u.slice(0,400):""}
+function myUid(){return FB.user?FB.user.uid:null}
+function myPhoto(){return FB.user?safeUrl(FB.user.photoURL):""}
+function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement("script");s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
+function fbInit(){
+  if(!FB_CONFIG)return Promise.resolve();
+  const v="10.12.2",b=`https://www.gstatic.com/firebasejs/${v}/`;
+  return loadScript(b+"firebase-app-compat.js").then(()=>Promise.all([loadScript(b+"firebase-auth-compat.js"),loadScript(b+"firebase-firestore-compat.js")])).then(()=>{
+    firebase.initializeApp(FB_CONFIG);FB.auth=firebase.auth();FB.db=firebase.firestore();
+    FB.auth.getRedirectResult().catch(e=>console.warn(e));
+    return new Promise(res=>{let first=true;FB.auth.onAuthStateChanged(u=>{FB.user=u;
+      if(!S.role){S.me.id=u?u.uid:LOCAL_ID;if(u&&!LS.get("bunker_name")&&u.displayName){S.me.name=u.displayName.slice(0,24);LS.set("bunker_name",S.me.name)}}
+      if(!S.role||S.overlay)render();if(first){first=false;res()}})});
+  }).catch(e=>{console.warn("Firebase недоступний",e)});
+}
+function fbLogin(){
+  if(!FB.auth)return toast("Вхід зараз недоступний. Спробуйте оновити сторінку.");
+  const pr=new firebase.auth.GoogleAuthProvider();pr.setCustomParameters({prompt:"select_account"});
+  FB.auth.signInWithPopup(pr).catch(e=>{if(/popup|operation-not-supported|web-storage/.test(e.code||""))FB.auth.signInWithRedirect(pr);else if(e.code!=="auth/cancelled-popup-request"&&e.code!=="auth/popup-closed-by-user")toast("Не вдалося увійти: "+(e.message||e.code))});
+}
+function fbLogout(){if(FB.auth)FB.auth.signOut()}
+function authHTML(){
+  if(!FB_CONFIG)return"";
+  if(!FB.auth)return`<p class="muted" style="margin-bottom:12px">Завантаження входу…</p>`;
+  if(FB.user){const u=FB.user;return`<div class="row" style="justify-content:space-between;margin-bottom:14px"><div class="row">${myPhoto()?`<img src="${esc(myPhoto())}" alt="" width="36" height="36" style="border-radius:50%;border:2px solid var(--acc)" referrerpolicy="no-referrer">`:""}<div><b>${esc(u.displayName||u.email||"Гравець")}</b><br><span class="tag green">ігри йдуть у рейтинг</span></div></div><button class="sec sm" data-a="logout">Вийти</button></div>`}
+  return`<div style="margin-bottom:14px"><button data-a="login" style="width:100%;background:#fff;color:#1f1f1f;box-shadow:none">Увійти через Google</button><p class="muted" style="font-size:14px;margin:8px 0 0">Щоб ваші ігри та перемоги потрапляли в рейтинг. Можна грати й без входу.</p></div>`;
+}
+function saveResult(){
+  const g=S.game;if(!FB_CONFIG||g.resultSaved)return;
+  if(!FB.db||!FB.user){S.saveStatus="Гру не записано в рейтинг: ведучий не увійшов через Google";render();return}
+  const players=g.players.map(p=>({uid:p.uid||null,name:p.name,photo:p.photo||"",won:!!p.alive}));
+  g.resultSaved=true;S.saveStatus="Записую результат у рейтинг…";render();
+  FB.db.collection("games").add({host:FB.user.uid,code:g.code,catastrophe:g.catastrophe?g.catastrophe.name:"",places:g.places,players,uids:players.filter(p=>p.uid).map(p=>p.uid),at:firebase.firestore.FieldValue.serverTimestamp()})
+    .then(()=>{S.saveStatus="✓ Результат записано в рейтинг";saveHost();render()})
+    .catch(e=>{g.resultSaved=false;S.saveStatus="Не вдалося записати результат: "+(e.code||e.message);render()});
+}
+S.rating=null;
+function loadRating(){
+  if(!FB.db){S.rating={err:"Рейтинг зараз недоступний."};return}
+  S.rating={loading:true};
+  FB.db.collection("games").orderBy("at","desc").limit(1000).get().then(snap=>{
+    const by={},recent=[];
+    snap.docs.forEach((d,i)=>{const x=d.data();if(i<10)recent.push(x);(x.players||[]).forEach(p=>{if(!p.uid)return;const r=by[p.uid]||(by[p.uid]={uid:p.uid,name:p.name,photo:p.photo,games:0,wins:0});if(!r.seen){r.name=p.name;r.photo=p.photo;r.seen=1}r.games++;if(p.won)r.wins++})});
+    const rows=Object.values(by).sort((a,b)=>b.wins-a.wins||(b.wins/b.games)-(a.wins/a.games)||b.games-a.games);
+    S.rating={rows,recent,total:snap.size};if(S.overlay==="rating")render();
+  }).catch(e=>{S.rating={err:"Не вдалося завантажити рейтинг: "+(e.code||e.message)};if(S.overlay==="rating")render()});
+}
+function ratingHTML(){
+  const r=S.rating||{loading:true},me=myUid();
+  let h=`<div class="topbar">${logo(false)}${backBtn()}</div><h1 style="font-size:clamp(30px,5vw,48px);margin:0 0 6px;color:var(--acc)">Рейтинг виживших</h1><p class="sub" style="margin-bottom:18px">Хто найчастіше потрапляє до бункера. Рахуються лише гравці, які увійшли через Google.</p>`;
+  if(r.loading)return h+`<div class="card"><p class="muted">Завантаження…</p></div>`;
+  if(r.err)return h+`<div class="err">${esc(r.err)}</div>`;
+  if(!r.rows.length)h+=`<div class="card"><p>Поки що жодної гри в рейтингу. Зіграйте першу!</p></div>`;
+  else{const medal=i=>i<3?`<b style="color:${["#ffd24a","#d9d9d9","#d08a4a"][i]};font-family:var(--fh);font-size:18px">${i+1}</b>`:i+1;
+    h+=`<div class="card"><div class="ptable"><table><thead><tr><th>#</th><th>Гравець</th><th>Ігор</th><th>Перемог</th><th>% перемог</th></tr></thead><tbody>${r.rows.map((x,i)=>`<tr class="${x.uid===me?"me":""}"><td>${medal(i)}</td><td style="white-space:nowrap">${x.photo?`<img src="${esc(x.photo)}" alt="" width="26" height="26" referrerpolicy="no-referrer" style="border-radius:50%;vertical-align:middle;margin-right:8px">`:""}${esc(x.name)}${x.uid===me?' <span class="tag acc">ви</span>':""}</td><td>${x.games}</td><td>${x.wins}</td><td><div style="display:flex;align-items:center;gap:8px"><div style="flex:1;min-width:60px;height:8px;background:#0c0d09;border:1px solid var(--line)"><div style="height:100%;width:${Math.round(x.wins/x.games*100)}%;background:var(--acc)"></div></div>${Math.round(x.wins/x.games*100)}%</div></td></tr>`).join("")}</tbody></table></div></div>`}
+  if(r.recent&&r.recent.length)h+=`<div class="card"><h2>Останні ігри</h2><div class="log">${r.recent.map(x=>{const d=x.at&&x.at.toDate?x.at.toDate().toLocaleDateString("uk-UA",{day:"numeric",month:"long"}):"";return`<div>${esc(d)} · ${esc(x.catastrophe)} · у бункері: ${esc((x.players||[]).filter(p=>p.won).map(p=>p.name).join(", "))}</div>`}).join("")}</div></div>`;
+  return h+`<div class="row">${backBtn()}</div>`;
+}
+
 // ================= ВЕДУЧИЙ (сервер гри) =================
 function hostCreate(code,restored){
   S.role="host";S.status="Підключення до сервера…";render();
@@ -251,7 +314,7 @@ function hostCreate(code,restored){
     const open=()=>{
       const peer=new Peer(PREFIX+code,{debug:0});
       S.peer=peer;
-      peer.on("open",()=>{S.status="";if(!restored){S.game=newGame(code);addPlayer(S.me.id,S.me.name,true)}else{S.game.players.forEach(p=>{if(p.id!==S.me.id)p.connected=false})}
+      peer.on("open",()=>{S.status="";if(!restored){S.game=newGame(code);addPlayer(S.me.id,S.me.name,true,myUid(),myPhoto())}else{S.game.players.forEach(p=>{if(p.id!==S.me.id)p.connected=false})}
         location.hash=code;saveHost();broadcast();});
       peer.on("connection",c=>hostConn(c));
       peer.on("disconnected",()=>{setTimeout(()=>{try{peer.reconnect()}catch(e){}},2000)});
@@ -268,7 +331,7 @@ function hostCreate(code,restored){
   });
 }
 function newGame(code){return{code,phase:"lobby",round:0,places:0,placesAuto:true,hostPlays:true,catastrophe:null,survivors:0,bunker:null,players:[],log:[],candidates:null,tied:null,lastExcluded:null,timerEnd:null,lastTally:null}}
-function addPlayer(id,name,isHost){S.game.players.push({id,name:String(name).slice(0,24),isHost:!!isHost,alive:true,connected:true,cards:null,specials:[],vote:null,revealed:0})}
+function addPlayer(id,name,isHost,uid,photo){S.game.players.push({id,uid:uid||null,photo:safeUrl(photo),name:String(name).slice(0,24),isHost:!!isHost,alive:true,connected:true,cards:null,specials:[],vote:null,revealed:0})}
 function gp(id){return S.game.players.find(p=>p.id===id)}
 function alive(){return S.game.players.filter(p=>p.alive)}
 function log(m){S.game.log.push({t:Date.now(),m});if(S.game.log.length>200)S.game.log.shift()}
@@ -283,8 +346,8 @@ function hostConn(c){
       if(!p){
         if(S.game.phase!=="lobby"){c.send({t:"error",m:"Гра вже почалася — нові гравці не можуть приєднатися."});return}
         if(S.game.players.length>=16){c.send({t:"error",m:"Кімната заповнена (максимум 16 гравців)."});return}
-        addPlayer(id,name,false);log(`${name} приєднується до гри`);
-      }else{p.connected=true;if(S.game.phase==="lobby")p.name=name}
+        addPlayer(id,name,false,msg.uid,msg.photo);log(`${name} приєднується до гри`);
+      }else{p.connected=true;if(S.game.phase==="lobby"){p.name=name;p.uid=msg.uid||null;p.photo=safeUrl(msg.photo)}}
       const old=S.conns[id];if(old&&old!==c){try{old.close()}catch(e){}}
       S.conns[id]=c;S.peerToPid[c.peer]=id;
       hostChanged();return;
@@ -304,7 +367,7 @@ function viewFor(pid){
   return{code:g.code,phase:g.phase,round:g.round,places:g.places,catastrophe:g.catastrophe,survivors:g.survivors,bunker:g.bunker,me:pid,
     candidates:g.candidates,tied:g.tied,lastExcluded:g.lastExcluded,lastExcludedAll:g.lastExcludedAll||null,startCount:g.startCount||g.players.length,timerEnd:g.timerEnd,hostNow:Date.now(),lastTally:g.lastTally,hostPlays:g.hostPlays,
     log:g.log.slice(-40),
-    players:g.players.map(p=>({id:p.id,name:p.name,isHost:p.isHost,alive:p.alive,connected:p.isHost?true:p.connected,
+    players:g.players.map(p=>({id:p.id,ranked:!!p.uid,photo:p.photo||"",name:p.name,isHost:p.isHost,alive:p.alive,connected:p.isHost?true:p.connected,
       voted:g.phase==="vote"?!!p.vote:false,myVote:p.id===pid?p.vote:null,revealed:p.revealed,
       cards:p.cards?KEYS.map(([k])=>{const c=p.cards[k];return(p.id===pid||c.revealed||end)?{k,text:c.text,revealed:c.revealed}:{k,revealed:false}}):null,
       specials:p.id===pid||end?p.specials:p.specials.filter(s=>s.used)}))};
@@ -372,11 +435,11 @@ const H={
   addItem(){const g=S.game;const it=pick(D.bunkerItems.filter(x=>!g.bunker.items.includes(x)));if(it){g.bunker.items.push(it);log(`У бункері знайдено: ${it}`)}hostChanged()},
   timer(sec){S.game.timerEnd=sec?Date.now()+sec*1000:null;hostChanged()},
   end(){endGame()},
-  again(){const g=S.game;g.phase="lobby";g.round=0;g.catastrophe=null;g.bunker=null;g.log=[];g.lastExcluded=null;g.lastTally=null;g.candidates=null;g.tied=null;g.timerEnd=null;
+  again(){const g=S.game;g.phase="lobby";g.round=0;g.catastrophe=null;g.bunker=null;g.log=[];g.lastExcluded=null;g.lastTally=null;g.candidates=null;g.tied=null;g.timerEnd=null;g.resultSaved=false;S.saveStatus="";
     if(!gp(S.me.id))g.players.unshift(hostSelf());
     g.players.forEach(p=>{p.cards=null;p.specials=[];p.alive=true;p.vote=null;p.revealed=0});hostChanged()}
 };
-function hostSelf(){return{id:S.me.id,name:S.me.name,isHost:true,alive:true,connected:true,cards:null,specials:[],vote:null,revealed:0}}
+function hostSelf(){return{id:S.me.id,uid:myUid(),photo:myPhoto(),name:S.me.name,isHost:true,alive:true,connected:true,cards:null,specials:[],vote:null,revealed:0}}
 function tally(){
   const g=S.game,cnt={};
   if(!alive().some(p=>p.vote)){toast("Ще ніхто не проголосував.");return}
@@ -398,7 +461,7 @@ function exclude(id){
   if(alive().length<=g.places)return endGame();
   g.phase="result";hostChanged();
 }
-function endGame(){const g=S.game;g.phase="end";g.timerEnd=null;log(`🏁 Гру завершено! У бункер потрапили: ${alive().map(p=>p.name).join(", ")}. Обговоріть, чи виживе ця група!`);hostChanged()}
+function endGame(){const g=S.game;g.phase="end";g.timerEnd=null;log(`🏁 Гру завершено! У бункер потрапили: ${alive().map(p=>p.name).join(", ")}. Обговоріть, чи виживе ця група!`);hostChanged();saveResult()}
 
 // ================= ГРАВЕЦЬ =================
 function clientJoin(code){
@@ -421,7 +484,7 @@ function clientJoin(code){
 function connectHost(){
   const c=S.peer.connect(PREFIX+S.joinCode,{reliable:true});
   S.conn=c;
-  c.on("open",()=>{S.status="";c.send({t:"join",id:S.me.id,name:S.me.name})});
+  c.on("open",()=>{S.status="";c.send({t:"join",id:S.me.id,name:S.me.name,uid:myUid(),photo:myPhoto()})});
   c.on("data",msg=>{
     if(msg.t==="state"){S.view=msg.v;S.clockOff=msg.v.hostNow-Date.now();S.err="";render()}
     else if(msg.t==="error"){if(!S.view){S.err=msg.m;S.status="";render()}else toast(msg.m)}
@@ -446,7 +509,7 @@ function leave(){
 function shareLink(code){return location.href.split("#")[0]+"#"+code}
 function render(){
   const app=$("#app");
-  if(S.overlay){app.innerHTML=S.overlay==="rules"?rulesHTML():cardsHTML();return}
+  if(S.overlay){app.innerHTML=S.overlay==="rules"?rulesHTML():S.overlay==="rating"?ratingHTML():cardsHTML();return}
   if(!S.role||(!S.view&&!S.status)){app.innerHTML=homeHTML();return}
   if(!S.view){app.innerHTML=`<div class="topbar">${logo(false)}</div>${S.err?`<div class="err">${esc(S.err)}</div>`:""}<div class="card"><p>${esc(S.status)}</p><button class="sec" data-a="leave">Скасувати</button></div>`;return}
   app.innerHTML=gameHTML(S.view);
@@ -459,29 +522,29 @@ function homeHTML(){
   <p class="tagline">Світ згорів. Місць у бункері — лише для половини з вас.</p>
   <p class="sub">Онлайн-гра на обговорення для компанії. Відкривай свої карти, переконуй, голосуй — і доведи, що саме ти маєш вижити.</p>
   ${S.err?`<div class="err">${esc(S.err)}</div>`:""}
-  <div class="card ${hashCode?"invite":""}" style="margin-top:18px"><label class="lbl" for="nm">Ваше ім'я</label><input id="nm" maxlength="24" placeholder="Як вас звати?" value="${esc(S.me.name)}" style="width:100%">
+  <div class="card ${hashCode?"invite":""}" style="margin-top:18px">${authHTML()}<label class="lbl" for="nm">Ваше ім'я</label><input id="nm" maxlength="24" placeholder="Як вас звати?" value="${esc(S.me.name)}" style="width:100%">
   ${hashCode?`<p style="margin:14px 0 10px">Вас запросили в сховище <b style="color:var(--acc);font-family:var(--fm)">${esc(hashCode)}</b></p><button data-a="joinHash" style="width:100%">Увійти до бункера</button>`:""}</div>
   <div class="join">
     <div class="card host"><h2>Створити гру</h2><p class="muted">Ви станете ведучим. Не закривайте вкладку до кінця гри.</p><button data-a="create" style="width:100%">Створити кімнату</button>
     ${canResume?`<button class="sec" data-a="resume" style="width:100%;margin-top:10px">Продовжити гру ${esc(saved.game.code)}</button>`:""}</div>
     <div class="card"><h2>Приєднатися</h2><p class="muted">Введіть код, який надіслав ведучий.</p><div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px"><input id="jc" maxlength="5" placeholder="КОД" value="${esc(hashCode)}" style="text-transform:uppercase;width:100%;letter-spacing:.3em;min-width:0"><button data-a="join">Увійти</button></div></div>
   </div>
-  <div class="row" style="margin-top:16px"><button class="sec" data-a="overlay" data-o="rules">Правила гри</button><button class="sec" data-a="overlay" data-o="cards">Усі картки та катастрофи</button></div>
+  <div class="row" style="margin-top:16px"><button class="sec" data-a="overlay" data-o="rules">Правила гри</button><button class="sec" data-a="overlay" data-o="cards">Усі картки та катастрофи</button>${FB_CONFIG?'<button class="sec" data-a="overlay" data-o="rating">🏆 Рейтинг</button>':""}</div>
   </div><div class="vault">${VAULT}</div></section>`;
 }
 function gameHTML(v){
   const me=v.players.find(p=>p.id===v.me);const isHost=S.role==="host";
   const al=v.players.filter(p=>p.alive);
   const phaseName={lobby:"Очікування гравців",reveal:"Відкриття карт і обговорення",vote:"Голосування",tie:"Нічия",result:"Результат голосування",end:"Гру завершено"}[v.phase];
-  let h=`<div class="topbar">${logo(false)}<div class="row"><span class="tag acc">Кімната ${esc(v.code)}</span><button class="sec sm" data-a="overlay" data-o="rules">Правила</button><button class="sec sm" data-a="overlay" data-o="cards">Усі картки</button><button class="sec sm" data-a="leave">${isHost?"Закрити кімнату":"Вийти"}</button></div></div>`;
+  let h=`<div class="topbar">${logo(false)}<div class="row"><span class="tag acc">Кімната ${esc(v.code)}</span><button class="sec sm" data-a="overlay" data-o="rules">Правила</button><button class="sec sm" data-a="overlay" data-o="cards">Усі картки</button>${FB_CONFIG?'<button class="sec sm" data-a="overlay" data-o="rating">Рейтинг</button>':""}<button class="sec sm" data-a="leave">${isHost?"Закрити кімнату":"Вийти"}</button></div></div>`;
   if(S.status)h+=`<div class="err">${esc(S.status)}</div>`;
   if(v.phase==="lobby"){
     h+=`<div class="card"><h2>Запросіть друзів</h2><div class="code">${[...v.code].map(c=>`<b>${esc(c)}</b>`).join("")}</div>
     <p class="muted">Надішліть посилання — відкривається з будь-якого пристрою, реєстрація не потрібна:</p>
     <div class="row"><input readonly value="${esc(shareLink(v.code))}" style="flex:1;min-width:200px" id="lnk"><button class="sec" data-a="copy">Копіювати</button></div></div>`;
-    h+=`<div class="card"><h2>Гравці (${v.players.length})</h2>${v.players.map(p=>`<div class="row" style="padding:5px 0;justify-content:space-between"><span><span class="dot ${p.connected?"":"off"}"></span>${esc(p.name)} ${p.isHost?'<span class="tag acc">ведучий</span>':""} ${p.id===v.me?'<span class="tag">це ви</span>':""}</span>${isHost&&!p.isHost?`<button class="sec sm" data-a="kick" data-id="${esc(p.id)}">Видалити</button>`:""}</div>`).join("")}</div>`;
+    h+=`<div class="card"><h2>Гравці (${v.players.length})</h2>${v.players.map(p=>`<div class="row" style="padding:5px 0;justify-content:space-between"><span><span class="dot ${p.connected?"":"off"}"></span>${esc(p.name)} ${p.isHost?'<span class="tag acc">ведучий</span>':""} ${p.id===v.me?'<span class="tag">це ви</span>':""} ${FB_CONFIG?(p.ranked?'<span class="tag green">у рейтингу</span>':'<span class="tag">гість</span>'):""}</span>${isHost&&!p.isHost?`<button class="sec sm" data-a="kick" data-id="${esc(p.id)}">Видалити</button>`:""}</div>`).join("")}</div>`;
     if(isHost){const g=S.game;const n=g.players.length-(g.hostPlays?0:1);
-      h+=`<div class="card host"><h2>Налаштування</h2>
+      h+=`<div class="card host"><h2>Налаштування</h2>${FB_CONFIG&&!myUid()?'<p class="err" style="margin-bottom:12px">Ви не увійшли через Google — результати цієї гри не потраплять у рейтинг. Вийдіть із кімнати та увійдіть на головній.</p>':""}
       <div class="row" style="margin-bottom:10px"><label><input type="checkbox" id="hp" ${g.hostPlays?"checked":""}> Ведучий теж грає</label></div>
       <div class="row" style="margin-bottom:12px">Місць у бункері: <select id="pl"><option value="auto" ${g.placesAuto?"selected":""}>Авто (половина — ${Math.max(1,Math.floor(n/2))})</option>${Array.from({length:Math.max(1,n-1)},(_,i)=>i+1).map(i=>`<option value="${i}" ${!g.placesAuto&&g.places===i?"selected":""}>${i}</option>`).join("")}</select></div>
       <button data-a="start" ${n<3?"disabled":""}>Почати гру</button> ${n<3?'<span class="muted">Потрібно щонайменше 3 гравці</span>':""}</div>`;
@@ -505,7 +568,7 @@ function gameHTML(v){
   if(v.phase==="tie")h+=`<div class="card"><h2>Нічия</h2><p>Між: <b>${v.tied.map(id=>esc(v.players.find(p=>p.id===id).name)).join(", ")}</b>. Ведучий вирішує: переголосування або вигнання.</p></div>`;
   if(v.lastTally&&(v.phase==="result"||v.phase==="tie"||v.phase==="end"))h+=`<div class="card"><h3>Голоси</h3>${v.lastTally.map(x=>`${esc(x.name)} — <b>${x.n}</b>`).join(" · ")}</div>`;
   if(v.phase==="result"){const ex=(v.lastExcludedAll||[]).map(id=>v.players.find(x=>x.id===id)).filter(Boolean);h+=ex.length?`<div class="card"><div class="stamp">Вигнано</div><h2>${ex.map(p=>esc(p.name)).join(", ")}</h2><p class="muted">Прощальна промова — 15 секунд. Усі карти вигнаних відкрито в таблиці нижче.</p></div>`:`<div class="card"><h2>Цього раунду ніхто не вигнаний</h2></div>`}
-  if(v.phase==="end"){const s=al;h+=`<div class="card host"><span class="lbl">Двері зачинено</span><h2>У бункер потрапили</h2><p style="font-size:18px"><b>${s.map(p=>esc(p.name)).join(", ")}</b></p><p class="muted">Усі карти відкрито. Обговоріть: чи зможе ця група вижити й відродити людство?</p></div>`}
+  if(v.phase==="end"){const s=al;h+=`<div class="card host"><span class="lbl">Двері зачинено</span>${isHost&&S.saveStatus?`<p class="tag ${S.saveStatus.startsWith("✓")?"green":"red"}" style="margin-bottom:10px">${esc(S.saveStatus)}</p>`:""}<h2>У бункер потрапили</h2><p style="font-size:18px"><b>${s.map(p=>esc(p.name)).join(", ")}</b></p><p class="muted">Усі карти відкрито. Обговоріть: чи зможе ця група вижити й відродити людство?</p></div>`}
   // --- мої карти ---
   if(me&&me.cards){
     const lim=revealCount(v.round,v.startCount),left=Math.max(0,lim-me.revealed);
@@ -634,7 +697,9 @@ document.addEventListener("click",e=>{
     case"revote":H.revote();break;
     case"excludeAll":if(confirm("Вигнати всіх гравців із нічиєї?"))H.excludeAll();break;
     case"nobody":H.nobody();break;
-    case"overlay":S.overlay=d.o||null;render();scrollTo(0,0);break;
+    case"overlay":S.overlay=d.o||null;if(S.overlay==="rating")loadRating();render();scrollTo(0,0);break;
+    case"login":fbLogin();break;
+    case"logout":fbLogout();break;
     case"exclude":H.exclude(d.id);break;
     case"exclude2":{const id=sel("xP");const p=gp(id);if(p&&p.alive&&confirm(`Вигнати ${p.name}?`))H.exclude(id);break}
     case"restore":{const p=gp(sel("xP"));if(p&&!p.alive)H.restore(p.id);break}
@@ -679,8 +744,10 @@ document.addEventListener("click",e=>{
 })();
 // автоматичне перепідключення гравця після оновлення сторінки
 (function boot(){
-  const c=LS.get("bunker_client"),hash=(location.hash||"").slice(1).toUpperCase();
-  if(c&&c.code&&S.me.name&&(!hash||hash===c.code))clientJoin(c.code);else render();
+  render();
+  const go=()=>{const c=LS.get("bunker_client"),hash=(location.hash||"").slice(1).toUpperCase();
+    if(!S.role&&c&&c.code&&S.me.name&&(!hash||hash===c.code))clientJoin(c.code)};
+  fbInit().then(go,go);
 })();
 </script>
 </body>
