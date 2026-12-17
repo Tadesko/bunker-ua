@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ігри для компанії — Бункер і Мафія</title>
+<script>try{if(localStorage.getItem("anim")==="off")document.documentElement.classList.add("rm")}catch(e){}</script>
 <script>
 // старі запрошення в Бункер мали вигляд …/bunker-ua/#КОД — перекидаємо на гру
 (function(){var h=location.hash;if(/^#[A-Za-z0-9]{4,6}$/.test(h))location.replace("bunker.html"+h.toUpperCase())})();
@@ -77,7 +78,8 @@ header .brand{animation:drop .8s .1s cubic-bezier(.2,1.2,.4,1) both}
 @keyframes shine{0%{left:-60%}35%,100%{left:130%}}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media(max-width:760px){.resume{position:static;transform:none;padding:14px 16px 0;background:#07070a}main{flex-direction:column}.game{min-height:62vh;padding-top:90px}main:hover .game,main .game:hover{flex-grow:1}.divider{width:auto;height:2px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.35),transparent)}.bunker .tre{right:-80px;top:10%}.mafia .hat{bottom:30%}.game p{font-size:16px}}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+html.rm *{animation:none!important;transition:none!important}html.rm .rain,html.rm .embers{display:none}
+#animtg{position:fixed;left:12px;bottom:12px;z-index:90;font:500 12px/1 system-ui,sans-serif;letter-spacing:.03em;text-transform:none;padding:8px 12px;min-height:0;border-radius:99px;background:rgba(0,0,0,.62);color:#ddd;border:1px solid rgba(255,255,255,.22);box-shadow:none;cursor:pointer;opacity:.7;backdrop-filter:blur(4px)}#animtg:hover{opacity:1;filter:none;transform:none}
 </style>
 </head>
 <body>
@@ -124,12 +126,12 @@ header .brand{animation:drop .8s .1s cubic-bezier(.2,1.2,.4,1) both}
     for(let y=t+16;y<H-10;y+=18)for(let wx=x+6;wx<x+w-8;wx+=12)if(Math.random()<.04)win+=`<rect x="${wx|0}" y="${y|0}" width="5" height="8" fill="#f5a524" opacity="${(.3+Math.random()*.5).toFixed(2)}"/>`;x+=w+3}
   svg.innerHTML=`<path d="${d} L${W} ${H}Z" fill="#120d08"/>${win}`;
   // дощ на афіші Мафії
-  (function(){const c=document.getElementById("rain");if(!c||(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches))return;const x=c.getContext&&c.getContext("2d");if(!x)return;let W,H,P;
+  (function(){const c=document.getElementById("rain");if(!c)return;const x=c.getContext&&c.getContext("2d");if(!x)return;let W,H,P;
     const size=()=>{const r=c.getBoundingClientRect();W=c.width=r.width;H=c.height=r.height;P=Array.from({length:Math.round(W*H/7000)},()=>({x:Math.random()*W,y:Math.random()*H,l:8+Math.random()*16,v:7+Math.random()*7}))};
     addEventListener("resize",size);size();
     (function t(){x.clearRect(0,0,W,H);x.strokeStyle="rgba(170,190,255,.25)";x.beginPath();for(const p of P){x.moveTo(p.x,p.y);x.lineTo(p.x-2,p.y+p.l);p.y+=p.v;p.x-=.6;if(p.y>H){p.y=-20;p.x=Math.random()*W}}x.stroke();requestAnimationFrame(t)})()})();
   // жаринки на афіші Бункера
-  (function(){const c=document.getElementById("embers");if(!c||(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches))return;const x=c.getContext&&c.getContext("2d");if(!x)return;let W,H,P;
+  (function(){const c=document.getElementById("embers");if(!c)return;const x=c.getContext&&c.getContext("2d");if(!x)return;let W,H,P;
     const mk=i=>({x:Math.random()*W,y:i?Math.random()*H:H+10,r:.6+Math.random()*2,vy:.3+Math.random()*.9,ph:Math.random()*6.28,e:Math.random()<.45});
     const size=()=>{const r=c.getBoundingClientRect();W=c.width=r.width;H=c.height=r.height;P=Array.from({length:Math.round(W*H/9000)},()=>mk(1))};
     addEventListener("resize",size);size();
@@ -148,5 +150,7 @@ header .brand{animation:drop .8s .1s cubic-bezier(.2,1.2,.4,1) both}
   document.getElementById("resume").innerHTML=out.join("");
 }
 </script>
+<button id="animtg" type="button"></button>
+<script>(function(){const b=document.getElementById("animtg"),h=document.documentElement;const set=()=>{const off=h.classList.contains("rm");b.textContent=off?"✨ Анімації: вимк.":"✨ Анімації: увімк.";b.setAttribute("aria-pressed",String(!off));b.title=off?"Увімкнути анімації":"Вимкнути анімації"};set();b.onclick=()=>{const off=!h.classList.contains("rm");h.classList.toggle("rm",off);try{localStorage.setItem("anim",off?"off":"on")}catch(e){}set()}})()</script>
 </body>
 </html>

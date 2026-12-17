@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Бункер — онлайн-гра українською</title>
+<script>try{if(localStorage.getItem("anim")==="off")document.documentElement.classList.add("rm")}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Oswald:wght@500;600;700&family=Rubik:wght@400;500;600&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -135,7 +136,7 @@ ol.rules,ul.rules{padding-left:22px}
 details summary{cursor:pointer;font:600 15px var(--fl);letter-spacing:.08em;text-transform:uppercase;color:var(--acc)}
 label{font-family:var(--fb)}
 @media(max-width:600px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.mycard{padding:10px 9px}.mycard .v{font-size:13px}.logo span{font-size:30px}.logo svg{width:36px;height:36px}.card{padding:15px}.stats{grid-template-columns:1fr 1fr 1fr}.stats b{font-size:16px}}
-@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}#ash{display:none}}
+html.rm *,html.rm *:before,html.rm *:after{animation:none!important;transition:none!important}html.rm #ash{display:none}
 /* ===== анімації подій ===== */
 #fx{position:fixed;inset:0;z-index:80;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;cursor:pointer;overflow:hidden;background:rgba(6,6,4,.94)}
 #fx.on{display:flex;animation:fxIn .35s ease both}
@@ -194,8 +195,9 @@ td.flipin{animation:cellIn 1.6s ease both}
 @keyframes popIn{0%{transform:scale(.6);opacity:0}100%{transform:none;opacity:1}}
 tr.goneout td{animation:goneOut 1.4s ease both}
 @keyframes goneOut{0%{background:rgba(229,72,77,.5)}100%{background:transparent}}
-@media(prefers-reduced-motion:reduce){#fx .fxv{display:none}#callout.on{animation:none;opacity:1}}
+html.rm #fx .fxv{display:none}html.rm #callout.on{animation:none;opacity:1}
 
+#animtg{position:fixed;left:12px;bottom:12px;z-index:90;font:500 12px/1 system-ui,sans-serif;letter-spacing:.03em;text-transform:none;padding:8px 12px;min-height:0;border-radius:99px;background:rgba(0,0,0,.62);color:#ddd;border:1px solid rgba(255,255,255,.22);box-shadow:none;cursor:pointer;opacity:.7;backdrop-filter:blur(4px)}#animtg:hover{opacity:1;filter:none;transform:none}
 </style>
 </head>
 <body>
@@ -728,15 +730,15 @@ function cardsHTML(){
   <div class="row">${backBtn()}</div>`;
 }
 // ===== анімації подій =====
-const RM=!!(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches);
+const RMf=()=>document.documentElement.classList.contains("rm");
 const FX={q:[],busy:false,t:[]};
 function fxRun(job){FX.q.push(job);if(!FX.busy)fxNext()}
 function fxNext(){const job=FX.q.shift();const el=$("#fx");if(!job){FX.busy=false;return}
   FX.busy=true;el.className="on "+(job.cls||"");el.innerHTML=job.html+`<div class="skip">торкніться, щоб пропустити</div>`;
-  FX.t.forEach(clearTimeout);FX.t=[];if(job.start)job.start(el);FX.t.push(setTimeout(fxHide,RM?Math.min(job.ms,1800):job.ms))}
+  FX.t.forEach(clearTimeout);FX.t=[];if(job.start)job.start(el);FX.t.push(setTimeout(fxHide,RMf()?Math.min(job.ms,1800):job.ms))}
 function fxHide(){const el=$("#fx");if(!FX.busy)return;FX.t.forEach(clearTimeout);FX.t=[];el.classList.add("out");setTimeout(()=>{el.className="";el.innerHTML="";FX.busy=false;document.body.classList.remove("shake");fxNext()},450)}
-function later(ms,f){FX.t.push(setTimeout(f,RM?0:ms))}
-function typeText(node,text,speed){if(!node)return;if(RM){node.textContent=text;return}let i=0;(function step(){node.textContent=text.slice(0,++i);if(i<text.length)FX.t.push(setTimeout(step,speed))})()}
+function later(ms,f){FX.t.push(setTimeout(f,RMf()?0:ms))}
+function typeText(node,text,speed){if(!node)return;if(RMf()){node.textContent=text;return}let i=0;(function step(){node.textContent=text.slice(0,++i);if(i<text.length)FX.t.push(setTimeout(step,speed))})()}
 function callout(big,small,cls){const c=$("#callout");c.className="";void c.offsetWidth;c.innerHTML=`<b>${esc(big)}</b>${small?`<span>${esc(small)}</span>`:""}`;c.className="on "+(cls||"");clearTimeout(c._t);c._t=setTimeout(()=>c.className="",2100)}
 function introFx(v){
   fxRun({ms:9500,html:`<div class="alarm"></div><div class="beam"></div><div class="fxv">${VAULT}</div><div class="stage" style="opacity:0"><div class="kicker">⚠ Тривога</div><div class="ttl"></div><div class="type"></div><div class="facts"></div></div>`,
@@ -846,7 +848,7 @@ document.addEventListener("click",e=>{
     +layer(120,170,40,110,"#1c140e",.0)+layer(60,140,50,140,"#110d0a",.035)+`<rect width="${W}" height="${H}" fill="url(#fog)"/>`;
 })();
 (function ash(){
-  const c=document.getElementById("ash");if(!c||(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches))return;
+  const c=document.getElementById("ash");if(!c)return;
   const x=c.getContext("2d");if(!x)return;let W,H,P=[];
   const size=()=>{W=c.width=innerWidth;H=c.height=innerHeight;const n=Math.min(110,Math.round(W*H/16000));P=Array.from({length:n},()=>mk(true))};
   const mk=init=>({x:Math.random()*W,y:init?Math.random()*H:-10,r:.6+Math.random()*2.2,vy:.25+Math.random()*.7,vx:-.2+Math.random()*.4,ph:Math.random()*6.28,ember:Math.random()<.12});
@@ -866,5 +868,7 @@ document.addEventListener("click",e=>{
   fbInit().then(go,go);
 })();
 </script>
+<button id="animtg" type="button"></button>
+<script>(function(){const b=document.getElementById("animtg"),h=document.documentElement;const set=()=>{const off=h.classList.contains("rm");b.textContent=off?"✨ Анімації: вимк.":"✨ Анімації: увімк.";b.setAttribute("aria-pressed",String(!off));b.title=off?"Увімкнути анімації":"Вимкнути анімації"};set();b.onclick=()=>{const off=!h.classList.contains("rm");h.classList.toggle("rm",off);try{localStorage.setItem("anim",off?"off":"on")}catch(e){}set()}})()</script>
 </body>
 </html>

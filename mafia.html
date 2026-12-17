@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Мафія — онлайн-гра українською</title>
+<script>try{if(localStorage.getItem("anim")==="off")document.documentElement.classList.add("rm")}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,900;1,900&family=Oswald:wght@500;600&family=Rubik:wght@400;500;600&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -109,7 +110,7 @@ th{font:600 12px var(--fl);letter-spacing:.12em;text-transform:uppercase;color:v
 label.chk{display:flex;gap:10px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:4px;background:rgba(0,0,0,.25);cursor:pointer}
 label.chk input{min-height:0;width:20px;height:20px;accent-color:var(--red)}
 @media(max-width:600px){.logo b{font-size:32px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.card{padding:15px}}
-@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}#rain{display:none}}
+html.rm *,html.rm *:before,html.rm *:after{animation:none!important;transition:none!important}html.rm #rain{display:none}
 /* ===== анімації подій ===== */
 #fx{position:fixed;inset:0;z-index:80;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;cursor:pointer;overflow:hidden;background:rgba(4,5,10,.95)}
 #fx.on{display:flex;animation:fxIn .4s ease both}#fx.out{animation:fxOut .55s ease forwards}
@@ -170,8 +171,9 @@ button.pick.chosen{animation:chosen .6s ease}
 @keyframes chosen{0%{transform:scale(.92)}50%{transform:scale(1.06);box-shadow:0 0 30px var(--red)}100%{transform:none}}
 .newlog{animation:logIn .8s ease both}
 @keyframes logIn{0%{opacity:0;transform:translateX(-16px);color:#fff}100%{opacity:1;transform:none}}
-@media(prefers-reduced-motion:reduce){#callout.on{animation:none;opacity:1}}
+html.rm #callout.on{animation:none;opacity:1}
 
+#animtg{position:fixed;left:12px;bottom:12px;z-index:90;font:500 12px/1 system-ui,sans-serif;letter-spacing:.03em;text-transform:none;padding:8px 12px;min-height:0;border-radius:99px;background:rgba(0,0,0,.62);color:#ddd;border:1px solid rgba(255,255,255,.22);box-shadow:none;cursor:pointer;opacity:.7;backdrop-filter:blur(4px)}#animtg:hover{opacity:1;filter:none;transform:none}
 </style>
 </head>
 <body>
@@ -566,12 +568,12 @@ function ratingHTML(){
   return h+`<div class="row">${back}</div>`;
 }
 // ===== анімації подій =====
-const RM=!!(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches);
+const RMf=()=>document.documentElement.classList.contains("rm");
 const FX={q:[],busy:false,t:[]};
 function fxRun(job){FX.q.push(job);if(!FX.busy)fxNext()}
 function fxNext(){const job=FX.q.shift(),el=$("#fx");if(!job){FX.busy=false;return}
   FX.busy=true;el.className="on "+(job.cls||"");if(job.style)el.setAttribute("style",job.style);else el.removeAttribute("style");
-  el.innerHTML=job.html+`<div class="skip">торкніться, щоб пропустити</div>`;FX.t.forEach(clearTimeout);FX.t=[];if(job.start)job.start(el);FX.t.push(setTimeout(fxHide,RM?Math.min(job.ms,1800):job.ms))}
+  el.innerHTML=job.html+`<div class="skip">торкніться, щоб пропустити</div>`;FX.t.forEach(clearTimeout);FX.t=[];if(job.start)job.start(el);FX.t.push(setTimeout(fxHide,RMf()?Math.min(job.ms,1800):job.ms))}
 function fxHide(){const el=$("#fx");if(!FX.busy)return;FX.t.forEach(clearTimeout);FX.t=[];el.classList.add("out");setTimeout(()=>{el.className="";el.innerHTML="";FX.busy=false;fxNext()},500)}
 function callout(big,small,cls){const c=$("#callout");c.className="";void c.offsetWidth;c.innerHTML=`<b>${esc(big)}</b>${small?`<span>${esc(small)}</span>`:""}`;c.className="on "+(cls||"");clearTimeout(c._t);c._t=setTimeout(()=>c.className="",2200)}
 function dealFx(v){const xs=[-90,-45,0,45,90],rs=[-18,-9,0,9,18];
@@ -583,7 +585,7 @@ function dawnFx(v){const d=v.lastDeaths||[];
 function verdictFx(v){const o=v.lastOut;
   fxRun({ms:o?5200:3200,cls:"verdict",html:`<div class="flash"></div><div class="kick">Вирок міста</div><div class="ttl">${o?esc(o.name):"Ніхто"}</div><div class="sub">${o?"залишає місто":"місто нікого не вигнало"}</div>${o&&o.role?`<div class="vrole">${roleCard(o.role)}</div>`:""}`})}
 function winFx(v){const col={town:"#d8b25a",mafia:"#e5484d",maniac:"#c77dff"}[v.winner];const ws=v.players.filter(p=>p.role&&ROLES[p.role].team===v.winner);
-  let conf="";if(!RM)for(let i=0;i<70;i++)conf+=`<i class="conf" style="left:${Math.random()*100}%;background:${i%3?col:"#fff"};animation-duration:${2.5+Math.random()*3}s;animation-delay:${Math.random()*1.5}s;opacity:${.5+Math.random()*.5}"></i>`;
+  let conf="";if(!RMf())for(let i=0;i<70;i++)conf+=`<i class="conf" style="left:${Math.random()*100}%;background:${i%3?col:"#fff"};animation-duration:${2.5+Math.random()*3}s;animation-delay:${Math.random()*1.5}s;opacity:${.5+Math.random()*.5}"></i>`;
   fxRun({ms:7000,cls:"win",style:`--wc:${col}`,html:`${conf}<div class="kick" style="color:#fff">Гру завершено</div><div class="ttl">${esc(WIN_TXT[v.winner])}!</div><div class="winners">${ws.map((p,i)=>`<span style="animation-delay:${1+i*.2}s">${ROLES[p.role].icon} ${esc(p.name)}</span>`).join("")}</div>`})}
 function animateDiff(prev,v){
   if(!prev||prev.code!==v.code)return;
@@ -643,7 +645,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(!b
       for(let wy=top+12;wy<H-12;wy+=20)for(let wx=x+8;wx<x+bw-10;wx+=14)if(Math.random()<wp)w+=`<rect x="${wx|0}" y="${wy|0}" width="6" height="9" fill="${Math.random()<.85?"#ffd27a":"#e5484d"}" opacity="${(.3+Math.random()*.5).toFixed(2)}"/>`;
       x+=bw+2}return`<path d="${d} L${W} ${H}Z" fill="${col}"/>${w}`};
   svg.innerHTML=`<defs><linearGradient id="f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".9"/></linearGradient></defs>`+layer(150,180,"#141625",0)+layer(70,160,"#0b0c14",.05)+`<rect width="${W}" height="${H}" fill="url(#f)"/>`})();
-(function rain(){const c=$("#rain");if(!c||(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches))return;const x=c.getContext&&c.getContext("2d");if(!x)return;let W,H,P=[];
+(function rain(){const c=$("#rain");if(!c)return;const x=c.getContext&&c.getContext("2d");if(!x)return;let W,H,P=[];
   const size=()=>{W=c.width=innerWidth;H=c.height=innerHeight;P=Array.from({length:Math.min(160,Math.round(W*H/9000))},()=>({x:Math.random()*W,y:Math.random()*H,l:8+Math.random()*16,v:7+Math.random()*7}))};
   addEventListener("resize",size);size();
   (function t(){x.clearRect(0,0,W,H);x.strokeStyle="rgba(170,190,255,.22)";x.lineWidth=1;x.beginPath();for(const p of P){x.moveTo(p.x,p.y);x.lineTo(p.x-2,p.y+p.l);p.y+=p.v;p.x-=.6;if(p.y>H){p.y=-20;p.x=Math.random()*W}}x.stroke();requestAnimationFrame(t)})()})();
@@ -654,5 +656,7 @@ fbInit().then(()=>{const c=LS.get("mafia_client"),hash=(location.hash||"").slice
 window.__M={S,H,hostConn,hostHandle,resolveNight,viewFor,send,render};
 }
 </script>
+<button id="animtg" type="button"></button>
+<script>(function(){const b=document.getElementById("animtg"),h=document.documentElement;const set=()=>{const off=h.classList.contains("rm");b.textContent=off?"✨ Анімації: вимк.":"✨ Анімації: увімк.";b.setAttribute("aria-pressed",String(!off));b.title=off?"Увімкнути анімації":"Вимкнути анімації"};set();b.onclick=()=>{const off=!h.classList.contains("rm");h.classList.toggle("rm",off);try{localStorage.setItem("anim",off?"off":"on")}catch(e){}set()}})()</script>
 </body>
 </html>
