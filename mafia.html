@@ -401,7 +401,7 @@ function homeHTML(){
   <div class="join"><div class="card"><h2>Створити гру</h2><p class="muted">Ви станете ведучим кімнати (і можете грати). Не закривайте вкладку до кінця гри.</p><button data-a="create" style="width:100%">Створити кімнату</button>
     ${canResume?`<button class="sec" data-a="resume" style="width:100%;margin-top:10px">Продовжити гру ${esc(saved.game.code)}</button>`:""}</div>
     <div class="card"><h2>Приєднатися</h2><p class="muted">Введіть код від ведучого.</p><div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px"><input id="jc" maxlength="5" placeholder="КОД" value="${esc(hash)}" style="text-transform:uppercase;letter-spacing:.3em;width:100%"><button data-a="join">Увійти</button></div></div></div>
-  <div class="row" style="margin-top:16px"><button class="sec" data-a="overlay" data-o="rules">Правила і ролі</button><button class="sec" data-a="overlay" data-o="rating">🏆 Рейтинг</button><a href="./" style="text-decoration:none"><button class="sec">☢ Грати в Бункер</button></a></div>
+  <div class="row" style="margin-top:16px"><button class="sec" data-a="overlay" data-o="rules">Правила і ролі</button><button class="sec" data-a="overlay" data-o="rating">🏆 Рейтинг</button><a href="./bunker.html" style="text-decoration:none"><button class="sec">☢ Грати в Бункер</button></a><a href="./" style="text-decoration:none"><button class="sec">← Усі ігри</button></a></div>
   </div><div class="deck" aria-hidden="true">${["don","sheriff","doctor","maniac"].map(r=>roleCard(r)).join("")}</div></section>`;
 }
 function playersGrid(v,opts){
