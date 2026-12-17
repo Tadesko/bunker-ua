@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Мафія — онлайн-гра українською</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,900;1,900&family=Oswald:wght@500;600&family=Rubik:wght@400;500;600&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#07080d;--p1:rgba(22,24,36,.88);--p2:rgba(12,13,20,.94);--line:rgba(229,72,77,.18);--line2:rgba(229,72,77,.45);--text:#ece8e1;--muted:#8f8c9a;--red:#e5484d;--red2:#a3151b;--gold:#d8b25a;--green:#7fd08a;--blue:#7aa7ff;
+--fh:"Playfair Display",Georgia,serif;--fl:"Oswald","Arial Narrow",sans-serif;--fb:"Rubik",system-ui,sans-serif;--fm:"IBM Plex Mono",ui-monospace,monospace}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--bg)}
+body{margin:0;color:var(--text);font:16px/1.5 var(--fb);min-height:100vh;overflow-x:clip;transition:background 1.2s;
+background:radial-gradient(90% 60% at 78% 0%,rgba(122,167,255,.16),transparent 60%),radial-gradient(70% 50% at 10% 110%,rgba(229,72,77,.14),transparent 70%),var(--bg)}
+body.day{--bg:#1a120b;--p1:rgba(48,34,22,.9);--p2:rgba(30,21,13,.94);--line:rgba(216,178,90,.22);--line2:rgba(216,178,90,.5);--muted:#b09a7e;
+background:radial-gradient(90% 60% at 78% 0%,rgba(255,190,110,.28),transparent 60%),radial-gradient(70% 50% at 10% 110%,rgba(229,72,77,.12),transparent 70%),var(--bg)}
+#sky{position:fixed;inset:auto 0 0 0;height:55vh;z-index:0;pointer-events:none}
+#moon{position:fixed;top:6vh;right:8vw;width:130px;height:130px;border-radius:50%;z-index:0;pointer-events:none;background:radial-gradient(circle at 38% 38%,#fffbe8,#e8e0c4 45%,#b9b29a);box-shadow:0 0 60px 20px rgba(230,225,200,.25),0 0 160px 60px rgba(122,167,255,.12);transition:all 1.2s}
+body.ingame #moon{opacity:.22;width:90px;height:90px}
+body.day #moon{background:radial-gradient(circle,#fff3c9,#ffc65a 55%,#ff8a2a);box-shadow:0 0 80px 40px rgba(255,170,60,.35)}
+#rain{position:fixed;inset:0;z-index:1;pointer-events:none;transition:opacity 1.2s}
+body.day #rain{opacity:0}
+body:after{content:"";position:fixed;inset:0;z-index:50;pointer-events:none;background:radial-gradient(ellipse at center,transparent 50%,rgba(0,0,0,.7))}
+.wrap{max-width:1120px;margin:0 auto;padding:18px 16px 110px;position:relative;z-index:2}
+h1,h2{font-family:var(--fh);font-weight:900;margin:0}
+h2{font-size:22px;margin:0 0 12px}
+h3{font:600 14px var(--fl);letter-spacing:.14em;text-transform:uppercase;margin:0 0 8px;color:var(--red)}
+p{margin:0 0 10px}
+.muted{color:var(--muted)}
+.logo{display:flex;align-items:baseline;gap:12px;text-decoration:none;color:inherit}
+.logo b{font:italic 900 42px/1 var(--fh);letter-spacing:.02em;color:#fff;text-shadow:0 0 24px rgba(229,72,77,.6),3px 3px 0 var(--red2)}
+.logo small{font:500 12px var(--fl);letter-spacing:.3em;text-transform:uppercase;color:var(--red)}
+.logo.big b{font-size:clamp(64px,12vw,128px)}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 18px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.card{position:relative;background:linear-gradient(180deg,var(--p1),var(--p2));border:1px solid var(--line);border-radius:6px;padding:18px;margin:0 0 16px;box-shadow:0 20px 50px -24px #000;backdrop-filter:blur(4px)}
+.card.accent{border-color:var(--line2);box-shadow:0 0 0 1px rgba(229,72,77,.25),0 20px 50px -24px #000}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+.lbl{display:block;font:600 12px var(--fl);letter-spacing:.2em;text-transform:uppercase;color:var(--red);margin:0 0 8px}
+input,select{background:rgba(0,0,0,.45);border:1px solid var(--line2);color:var(--text);border-radius:4px;padding:12px 14px;font:16px var(--fm);min-height:46px}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+button{font:600 15px var(--fl);letter-spacing:.1em;text-transform:uppercase;background:linear-gradient(180deg,#f0565b,#b61f25);color:#fff;border:0;border-radius:4px;padding:12px 18px;min-height:46px;cursor:pointer;box-shadow:0 10px 26px -12px rgba(229,72,77,.9);transition:transform .12s,filter .12s}
+button:hover{filter:brightness(1.12);transform:translateY(-1px)}
+button.sec{background:rgba(0,0,0,.35);border:1px solid var(--line2);box-shadow:none;font-weight:500}
+button.sec:hover{border-color:var(--red);color:#ffb3b5}
+button.gold{background:linear-gradient(180deg,#f1cf7c,#b98b2c);color:#1d1406}
+button.sm{padding:7px 12px;font-size:13px;min-height:36px}
+button.on{background:linear-gradient(180deg,#f0565b,#b61f25);border-color:transparent;color:#fff}
+button:disabled{opacity:.35;cursor:not-allowed;transform:none;filter:grayscale(1)}
+.tag{display:inline-block;font:500 12px/1.4 var(--fl);letter-spacing:.1em;text-transform:uppercase;padding:3px 9px;border-radius:3px;background:rgba(0,0,0,.35);border:1px solid var(--line);color:var(--muted)}
+.tag.red{color:#ff9ea1;border-color:var(--red)}.tag.green{color:var(--green);border-color:var(--green)}.tag.gold{color:var(--gold);border-color:var(--gold)}
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:30px;align-items:center;min-height:calc(100vh - 150px)}
+.hero .tagline{font:italic 700 clamp(20px,2.6vw,28px)/1.3 var(--fh);margin:14px 0 8px;color:#f5dede}
+.deck{position:relative;height:420px;max-width:420px;margin:0 auto;width:100%}
+.deck .rc{position:absolute;left:50%;top:50%;width:190px;height:270px;margin:-135px 0 0 -95px;transition:transform .6s}
+.deck .rc:nth-child(1){transform:rotate(-18deg) translate(-80px,10px)}.deck .rc:nth-child(2){transform:rotate(-6deg) translate(-26px,-8px)}.deck .rc:nth-child(3){transform:rotate(7deg) translate(30px,-6px)}.deck .rc:nth-child(4){transform:rotate(19deg) translate(86px,14px)}
+.deck:hover .rc:nth-child(1){transform:rotate(-24deg) translate(-110px,0)}.deck:hover .rc:nth-child(4){transform:rotate(25deg) translate(116px,4px)}
+.join{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}.join .card{margin:0}
+@media(max-width:860px){.hero{grid-template-columns:1fr;min-height:0}.deck{height:300px;order:-1;transform:scale(.75)}.join{grid-template-columns:1fr}}
+/* рольова карта */
+.rc{border-radius:12px;background:linear-gradient(160deg,#1d1f2c,#0b0c12);border:2px solid var(--rcol,#e5484d);box-shadow:0 20px 40px -10px #000,inset 0 0 0 6px rgba(0,0,0,.4),inset 0 0 0 7px color-mix(in srgb,var(--rcol,#e5484d) 40%,transparent);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:16px;text-align:center}
+.rc .ic{font-size:64px;line-height:1;filter:drop-shadow(0 6px 12px rgba(0,0,0,.6))}
+.rc .nm{font:italic 900 24px/1.1 var(--fh);color:var(--rcol,#fff)}
+.rc .tm{font:500 11px var(--fl);letter-spacing:.24em;text-transform:uppercase;color:var(--muted)}
+.flip{perspective:1200px;width:min(260px,70vw);height:360px;margin:0 auto 14px;cursor:pointer}
+.flip .in{position:relative;width:100%;height:100%;transition:transform .8s;transform-style:preserve-3d}
+.flip.open .in{transform:rotateY(180deg)}
+.flip .rc{position:absolute;inset:0;backface-visibility:hidden}
+.flip .back{background:repeating-linear-gradient(45deg,#1a0709 0 10px,#2a0b0e 10px 20px);--rcol:#e5484d}
+.flip .back .nm{font-size:20px;color:#ffb3b5}
+.flip .front{transform:rotateY(180deg)}
+/* фаза */
+.phase{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;padding:14px 18px;border-radius:6px;margin:0 0 16px;border:1px solid var(--line2);background:linear-gradient(90deg,rgba(229,72,77,.18),rgba(0,0,0,.3) 70%)}
+body.day .phase{background:linear-gradient(90deg,rgba(216,178,90,.22),rgba(0,0,0,.25) 70%)}
+.phase .t{font:italic 900 clamp(24px,3.6vw,34px)/1.1 var(--fh)}
+.phase .s{color:var(--muted);font-family:var(--fm);font-size:14px}
+.timer{font:600 34px/1 var(--fm);color:#fff;text-shadow:0 0 18px rgba(229,72,77,.7);font-variant-numeric:tabular-nums}
+/* гравці */
+.pl{position:relative;background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:6px;padding:12px;display:flex;gap:10px;align-items:center}
+.pl .av{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font:700 18px var(--fh);background:#2a1215;color:#ffb3b5;border:2px solid var(--line2);overflow:hidden}
+.pl .av img{width:100%;height:100%;object-fit:cover}
+.pl .nm{font-weight:600;line-height:1.2}
+.pl .sub{font:12px var(--fm);color:var(--muted)}
+.pl.dead{opacity:.45;filter:grayscale(1)}
+.pl.dead .nm{text-decoration:line-through;text-decoration-color:var(--red)}
+.pl.me{border-color:var(--red)}
+.pl .off{position:absolute;top:6px;right:8px;width:8px;height:8px;border-radius:50%;background:var(--red)}
+.pl.target{box-shadow:0 0 0 2px var(--red),0 0 22px -4px var(--red)}
+button.pick{display:flex;gap:10px;align-items:center;text-align:left;background:rgba(0,0,0,.35);border:1px solid var(--line2);box-shadow:none;text-transform:none;letter-spacing:0;font:600 15px var(--fb);color:var(--text)}
+button.pick.on{background:linear-gradient(180deg,#f0565b,#b61f25);color:#fff}
+button.pick small{display:block;font:12px var(--fm);opacity:.8}
+.notes div{font:14px/1.5 var(--fm);padding:8px 10px;border-left:3px solid var(--gold);background:rgba(216,178,90,.08);margin:0 0 6px}
+.log{max-height:230px;overflow:auto;font:13px/1.5 var(--fm);color:#d8d3cb}
+.log div{padding:6px 0;border-bottom:1px dashed var(--line)}
+.log div:first-child{color:#ffb3b5}
+.big{font:italic 900 clamp(26px,4vw,40px)/1.15 var(--fh);margin:0 0 8px}
+.err{background:rgba(229,72,77,.15);border:1px solid var(--red);padding:12px 14px;border-radius:4px;margin:0 0 14px;font-family:var(--fm)}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#14151c;border:1px solid var(--red);padding:12px 18px;border-radius:4px;z-index:60;max-width:90vw;font-family:var(--fm);box-shadow:0 10px 40px #000}
+.code{display:flex;gap:8px;margin:6px 0 14px}
+.code b{font:900 clamp(30px,6vw,44px)/1 var(--fh);color:#fff;background:rgba(0,0,0,.45);border:1px solid var(--line2);border-radius:4px;width:1.4em;padding:10px 0;text-align:center;text-shadow:0 0 16px rgba(229,72,77,.7)}
+.roles td,.roles th{padding:8px;border-bottom:1px solid var(--line);text-align:left}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{font:600 12px var(--fl);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.ptable{overflow-x:auto}
+.win{text-align:center;padding:26px 18px}
+.win .big{font-size:clamp(34px,6vw,60px)}
+.rules li{margin:6px 0}
+label.chk{display:flex;gap:10px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:4px;background:rgba(0,0,0,.25);cursor:pointer}
+label.chk input{min-height:0;width:20px;height:20px;accent-color:var(--red)}
+@media(max-width:600px){.logo b{font-size:32px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.card{padding:15px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}#rain{display:none}}
+</style>
+</head>
+<body>
+<div id="moon"></div>
+<svg id="sky" preserveAspectRatio="none" aria-hidden="true"></svg>
+<canvas id="rain" aria-hidden="true"></canvas>
+<div class="wrap" id="app"></div>
+<div id="toast" class="toast" style="display:none"></div>
+<script>
+{
+// ================= Утиліти =================
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const rnd=n=>Math.floor(Math.random()*n);
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+function uid(){return Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4)}
+function mkCode(){const c="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";let s="";for(let i=0;i<5;i++)s+=c[rnd(c.length)];return s}
+let toastT;function toast(m){const t=$("#toast");t.textContent=m;t.style.display="block";clearTimeout(toastT);toastT=setTimeout(()=>t.style.display="none",3500)}
+const LS={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+function loadPeer(cb){
+  if(window.Peer)return cb();
+  const urls=["https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js","https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js","https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"];
+  let i=0;(function next(){if(i>=urls.length){toast("Не вдалося завантажити бібліотеку зв'язку. Перевірте інтернет.");return}
+    const s=document.createElement("script");s.src=urls[i++];s.onload=()=>window.Peer?cb():next();s.onerror=next;document.head.appendChild(s)})();
+}
+const PREFIX="mafiaua-";
+
+// ================= Ролі =================
+const ROLES={
+  civ:{name:"Мирний житель",team:"town",icon:"🙂",color:"#d8d2c4",desc:"Вночі спить. Вдень шукає мафію і голосує. Ваша зброя — логіка й переконливість."},
+  mafia:{name:"Мафія",team:"mafia",icon:"🔫",color:"#e5484d",desc:"Вночі разом з іншими мафіозі обирає, кого вбити. Вдень удає мирного жителя."},
+  don:{name:"Дон мафії",team:"mafia",icon:"🎩",color:"#ff6b6b",desc:"Голова мафії: вбиває разом з мафією, а при нічиї саме його вибір вирішальний. Також щоночі може перевірити одного гравця — чи він не комісар."},
+  sheriff:{name:"Комісар",team:"town",icon:"⭐",color:"#7aa7ff",desc:"Щоночі перевіряє одного гравця і зранку дізнається, мафія він чи ні. Маніяк для комісара — «не мафія»."},
+  doctor:{name:"Лікар",team:"town",icon:"💉",color:"#7fd08a",desc:"Щоночі лікує одного гравця — його не зможуть убити мафія чи маніяк. Не можна лікувати ту саму людину дві ночі поспіль; себе — лише раз за гру."},
+  maniac:{name:"Маніяк",team:"maniac",icon:"🔪",color:"#c77dff",desc:"Грає сам за себе. Щоночі вбиває одного гравця. Перемагає, якщо залишиться в живих сам-на-сам з одним гравцем."},
+  lover:{name:"Повія",team:"town",icon:"💋",color:"#ff7ab6",desc:"Грає за мирних. Щоночі приходить до одного гравця — цієї ночі його нічна дія не спрацює. Не можна ходити до того самого гравця дві ночі поспіль."},
+  kamikaze:{name:"Камікадзе",team:"town",icon:"💣",color:"#ffb347",desc:"Грає за мирних. Один раз за гру вночі може підірватися разом з обраним гравцем: якщо той мафія або маніяк — гинуть обидва, якщо ні — гине лише камікадзе."}
+};
+const TEAMN={town:"мирні",mafia:"мафія",maniac:"маніяк"};
+const WIN_TXT={town:"Перемогли мирні жителі",mafia:"Перемогла мафія",maniac:"Переміг маніяк"};
+const roleCard=(r,extra)=>{const R=ROLES[r];return `<div class="rc ${extra||""}" style="--rcol:${R.color}"><div class="ic">${R.icon}</div><div class="nm">${R.name}</div><div class="tm">${R.team==="town"?"за мирних":R.team==="mafia"?"за мафію":"сам за себе"}</div></div>`};
+function autoCfg(n){const m=n<=5?1:n<=8?2:n<=11?3:4;const don=m>=2;return{mafia:m-(don?1:0),don,sheriff:n>=5,doctor:n>=6,lover:n>=8,maniac:n>=9,kamikaze:n>=10}}
+function rolesList(c){const r=[];for(let i=0;i<c.mafia;i++)r.push("mafia");["don","sheriff","doctor","maniac","lover","kamikaze"].forEach(k=>{if(c[k])r.push(k)});return r}
+function cfgCheck(c,n){const r=rolesList(c);const mt=c.mafia+(c.don?1:0);if(mt<1)return"Потрібен щонайменше один мафіозі.";if(r.length>n)return`Ролей (${r.length}) більше, ніж гравців (${n}).`;if(mt>=n-mt-(c.maniac?1:0))return"Мафії забагато: мирних має бути більше.";return""}
+
+// ================= Стан =================
+const S={role:null,peer:null,conn:null,conns:{},peerToPid:{},me:{id:LS.get("bunker_cid")||uid(),name:LS.get("bunker_name")||""},game:null,view:null,clockOff:0,ui:{},status:"",err:"",overlay:null};
+LS.set("bunker_cid",S.me.id);
+const LOCAL_ID=S.me.id;
+
+// ================= Firebase: вхід і рейтинг =================
+const FB_CONFIG={apiKey:"AIzaSyD6_pgydAlJFlkhgTfxEPF-OJuM2h-gtw0",authDomain:"bunker-ua-b1d8d.firebaseapp.com",projectId:"bunker-ua-b1d8d",storageBucket:"bunker-ua-b1d8d.firebasestorage.app",messagingSenderId:"830030909432",appId:"1:830030909432:web:58d4e4f6b785f82103500d"};
+const FB={user:null,auth:null,db:null};
+function safeUrl(u){u=String(u||"");return /^https:\/\/[^\s"'<>]+$/.test(u)?u.slice(0,400):""}
+const myUid=()=>FB.user?FB.user.uid:null, myPhoto=()=>FB.user?safeUrl(FB.user.photoURL):"";
+function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement("script");s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
+function fbInit(){
+  if(!FB_CONFIG)return Promise.resolve();
+  const b="https://www.gstatic.com/firebasejs/10.12.2/";
+  return loadScript(b+"firebase-app-compat.js").then(()=>Promise.all([loadScript(b+"firebase-auth-compat.js"),loadScript(b+"firebase-firestore-compat.js")])).then(()=>{
+    firebase.initializeApp(FB_CONFIG);FB.auth=firebase.auth();FB.db=firebase.firestore();
+    FB.auth.getRedirectResult().catch(e=>console.warn(e));
+    return new Promise(res=>{let first=true;FB.auth.onAuthStateChanged(u=>{FB.user=u;
+      if(!S.role){S.me.id=u?u.uid:LOCAL_ID;if(u&&!LS.get("bunker_name")&&u.displayName){S.me.name=u.displayName.slice(0,24);LS.set("bunker_name",S.me.name)}}
+      if(!S.role||S.overlay)render();if(first){first=false;res()}})});
+  }).catch(e=>{FB.failed=true;console.warn("Firebase недоступний",e);if(!S.role)render()});
+}
+function fbLogin(){if(!FB.auth)return toast("Вхід зараз недоступний. Оновіть сторінку.");const pr=new firebase.auth.GoogleAuthProvider();pr.setCustomParameters({prompt:"select_account"});
+  FB.auth.signInWithPopup(pr).catch(e=>{if(/popup|operation-not-supported|web-storage/.test(e.code||""))FB.auth.signInWithRedirect(pr);else if(!/cancelled-popup|popup-closed/.test(e.code||""))toast("Не вдалося увійти: "+(e.message||e.code))})}
+function authHTML(){
+  if(!FB.auth)return FB.failed?"":`<p class="muted" style="margin-bottom:12px">Завантаження входу…</p>`;
+  if(FB.user){const u=FB.user;return`<div class="row" style="justify-content:space-between;margin-bottom:14px"><div class="row">${myPhoto()?`<img src="${esc(myPhoto())}" alt="" width="36" height="36" style="border-radius:50%;border:2px solid var(--red)" referrerpolicy="no-referrer">`:""}<div><b>${esc(u.displayName||"Гравець")}</b><br><span class="tag green">ігри йдуть у рейтинг</span></div></div><button class="sec sm" data-a="logout">Вийти</button></div>`}
+  return`<div style="margin-bottom:14px"><button data-a="login" style="width:100%;background:#fff;color:#1f1f1f;box-shadow:none">Увійти через Google</button><p class="muted" style="font-size:14px;margin:8px 0 0">Щоб ваші ігри потрапляли в рейтинг. Можна грати й без входу.</p></div>`;
+}
+function saveResult(){
+  const g=S.game;if(g.resultSaved)return;
+  if(!FB.db||!FB.user){S.saveStatus="Гру не записано в рейтинг: ведучий не увійшов через Google";render();return}
+  const players=g.players.map(p=>({uid:p.uid||null,name:p.name,photo:p.photo||"",won:ROLES[p.role].team===g.winner}));
+  g.resultSaved=true;S.saveStatus="Записую результат у рейтинг…";render();
+  FB.db.collection("games").add({host:FB.user.uid,code:g.code,catastrophe:"Мафія: "+WIN_TXT[g.winner].toLowerCase(),places:g.cfg.mafia+(g.cfg.don?1:0),players,uids:players.filter(p=>p.uid).map(p=>p.uid),at:firebase.firestore.FieldValue.serverTimestamp()})
+    .then(()=>{S.saveStatus="✓ Результат записано в рейтинг";saveHost();render()})
+    .catch(e=>{g.resultSaved=false;S.saveStatus="Не вдалося записати результат: "+(e.code||e.message);render()});
+}
+function loadRating(){
+  if(!FB.db){S.rating={err:"Рейтинг зараз недоступний."};return}
+  S.rating={loading:true};
+  FB.db.collection("games").orderBy("at","desc").limit(1000).get().then(snap=>{
+    const by={},recent=[];
+    snap.docs.map(d=>d.data()).filter(x=>String(x.catastrophe||"").startsWith("Мафія")).forEach((x,i)=>{if(i<10)recent.push(x);(x.players||[]).forEach(p=>{if(!p.uid)return;const r=by[p.uid]||(by[p.uid]={uid:p.uid,name:p.name,photo:p.photo,games:0,wins:0});if(!r.seen){r.name=p.name;r.photo=p.photo;r.seen=1}r.games++;if(p.won)r.wins++})});
+    S.rating={rows:Object.values(by).sort((a,b)=>b.wins-a.wins||(b.wins/b.games)-(a.wins/a.games)||b.games-a.games),recent};if(S.overlay==="rating")render();
+  }).catch(e=>{S.rating={err:"Не вдалося завантажити рейтинг: "+(e.code||e.message)};if(S.overlay==="rating")render()});
+}
+
+// ================= ВЕДУЧИЙ (сервер гри) =================
+function hostCreate(code,restored){
+  S.role="host";S.status="Підключення до сервера…";render();
+  loadPeer(()=>{let tries=0;
+    const open=()=>{const peer=new Peer(PREFIX+code,{debug:0});S.peer=peer;
+      peer.on("open",()=>{S.status="";if(!restored){S.game=newGame(code);addPlayer(S.me.id,S.me.name,true,myUid(),myPhoto())}else S.game.players.forEach(p=>{if(p.id!==S.me.id)p.connected=false});location.hash=code;hostChanged()});
+      peer.on("connection",c=>hostConn(c));
+      peer.on("disconnected",()=>setTimeout(()=>{try{peer.reconnect()}catch(e){}},2000));
+      peer.on("error",e=>{
+        if(e.type==="unavailable-id"){if(restored&&tries++<12){S.status="Відновлюю кімнату… (спроба "+tries+")";render();try{peer.destroy()}catch(_){}setTimeout(open,3000);return}if(!restored){try{peer.destroy()}catch(_){}code=mkCode();open();return}}
+        if(/network|server-error|socket-error/.test(e.type)){S.status="Проблема зі зв'язком, пробую ще раз…";render();return}
+        console.warn(e)})};
+    open()});
+}
+function newGame(code){return{code,phase:"lobby",day:0,cfgAuto:true,cfg:null,reveal:true,hostPlays:true,players:[],log:[],night:{},lastHeal:null,selfHealUsed:false,lastVisit:null,kamikazeUsed:false,lastDeaths:null,lastOut:null,tied:null,candidates:null,winner:null,timerEnd:null,resultSaved:false}}
+function addPlayer(id,name,isHost,u,photo){S.game.players.push({id,uid:u||null,photo:safeUrl(photo),name:String(name).slice(0,24),isHost:!!isHost,connected:true,role:null,alive:true,ready:false,vote:null,notes:[]})}
+const gp=id=>S.game.players.find(p=>p.id===id);
+const alive=()=>S.game.players.filter(p=>p.alive);
+const team=p=>ROLES[p.role].team;
+function log(m){S.game.log.push({t:Date.now(),m});if(S.game.log.length>200)S.game.log.shift()}
+function saveHost(){LS.set("mafia_host",{game:S.game,me:S.me})}
+function hostConn(c){
+  c.on("data",msg=>{if(!msg||typeof msg!=="object")return;
+    if(msg.t==="join"){const id=String(msg.id||"").slice(0,40),name=String(msg.name||"").trim().slice(0,24)||"Гравець";if(!id)return;
+      let p=gp(id);
+      if(!p){if(S.game.phase!=="lobby"){c.send({t:"error",m:"Гра вже почалася — нові гравці не можуть приєднатися."});return}
+        if(S.game.players.length>=20){c.send({t:"error",m:"Кімната заповнена (максимум 20 гравців)."});return}
+        addPlayer(id,name,false,msg.uid,msg.photo);log(`${name} заходить до міста`)}
+      else{p.connected=true;if(S.game.phase==="lobby"){p.name=name;p.uid=msg.uid||null;p.photo=safeUrl(msg.photo)}}
+      const old=S.conns[id];if(old&&old!==c){try{old.close()}catch(e){}}
+      S.conns[id]=c;S.peerToPid[c.peer]=id;hostChanged();return}
+    const pid=S.peerToPid[c.peer];if(pid)hostHandle(pid,msg)});
+  c.on("close",()=>{const pid=S.peerToPid[c.peer];if(pid&&S.conns[pid]===c){delete S.conns[pid];const p=gp(pid);if(p){p.connected=false;hostChanged()}}});
+}
+function hostChanged(){saveHost();broadcast()}
+function broadcast(){for(const pid in S.conns){const c=S.conns[pid];if(c&&c.open){try{c.send({t:"state",v:viewFor(pid)})}catch(e){}}}S.view=viewFor(S.me.id);S.clockOff=0;render()}
+function needs(p){const g=S.game;switch(p.role){
+  case"mafia":return["kill"];case"don":return["kill","check"];case"sheriff":return["check"];case"doctor":return["heal"];case"maniac":return["mkill"];case"lover":return["visit"];
+  case"kamikaze":return g.kamikazeUsed?["sleep"]:["boom"];default:return["sleep"]}}
+function isDone(p){const n=S.game.night[p.id]||{};return needs(p).every(k=>k in n)}
+function viewFor(pid){
+  const g=S.game,me=gp(pid),end=g.phase==="end";const myTeam=me&&me.role?team(me):null;
+  const v={code:g.code,phase:g.phase,day:g.day,me:pid,reveal:g.reveal,hostPlays:g.hostPlays,timerEnd:g.timerEnd,hostNow:Date.now(),log:g.log.slice(-40),
+    tied:g.tied,candidates:g.candidates,winner:g.winner,lastDeaths:g.lastDeaths,lastOut:g.lastOut,
+    roleSet:g.cfg?rolesList(g.cfg):null,civCount:g.cfg?g.players.length-rolesList(g.cfg).length:0,
+    myRole:me?me.role:null,myAlive:me?me.alive:false,notes:me?me.notes.slice(-12):[],myNight:me?g.night[pid]||{}:{},
+    lastHeal:me&&me.role==="doctor"?g.lastHeal:null,selfHealUsed:g.selfHealUsed,lastVisit:me&&me.role==="lover"?g.lastVisit:null,kamikazeUsed:me&&me.role==="kamikaze"?g.kamikazeUsed:false,
+    nightDone:g.phase==="night"?alive().filter(isDone).length:0,
+    players:g.players.map(p=>{const known=end||p.id===pid||(!p.alive&&g.reveal)||(myTeam==="mafia"&&p.role&&team(p)==="mafia");
+      return{id:p.id,name:p.name,photo:p.photo||"",alive:p.alive,connected:p.isHost?true:p.connected,isHost:p.isHost,ranked:!!p.uid,ready:p.ready,
+        role:known?p.role:null,vote:(g.phase==="day"||g.phase==="tie")?p.vote:null,
+        mafiaPick:(myTeam==="mafia"&&g.phase==="night"&&p.role&&team(p)==="mafia")?(g.night[p.id]||{}).kill||null:null}})};
+  return v;
+}
+function hostHandle(pid,msg){
+  const g=S.game,p=gp(pid);if(!p)return;
+  const fail=m=>{if(pid===S.me.id)toast(m);else{const c=S.conns[pid];c&&c.send({t:"error",m})}};
+  if(msg.t==="ready"){if(g.phase==="roles"){p.ready=true}}
+  else if(msg.t==="night"){
+    if(g.phase!=="night")return fail("Зараз не ніч.");if(!p.alive)return fail("Ви загинули й більше не ходите.");
+    const a=String(msg.a),t=msg.target==null?null:String(msg.target),T=t?gp(t):null;
+    if(!needs(p).includes(a))return;
+    const N=g.night[pid]||(g.night[pid]={});
+    if(a==="sleep"){N.sleep=true}
+    else if(a==="boom"&&t===null){N.boom=null}
+    else{
+      if(!T||!T.alive)return fail("Оберіть живого гравця.");
+      if(a==="kill"&&team(T)==="mafia")return fail("Не можна вбивати своїх.");
+      if(["check","mkill","visit","boom"].includes(a)&&t===pid)return fail("Не можна обрати себе.");
+      if(a==="heal"){if(t===g.lastHeal)return fail("Не можна лікувати ту саму людину дві ночі поспіль.");if(t===pid&&g.selfHealUsed)return fail("Себе можна вилікувати лише раз за гру.")}
+      if(a==="visit"&&t===g.lastVisit)return fail("Не можна йти до того самого гравця дві ночі поспіль.");
+      N[a]=t;
+    }
+    if(alive().every(isDone)){hostChanged();return setTimeout(()=>{if(S.game.phase==="night"&&alive().every(isDone))resolveNight()},900)}
+  }
+  else if(msg.t==="vote"){
+    if(g.phase!=="day")return fail("Голосування зараз закрите.");if(!p.alive)return fail("Загиблі не голосують.");
+    if(msg.target===null){p.vote=null}else{const T=gp(String(msg.target));if(!T||!T.alive||T.id===pid)return;if(g.candidates&&!g.candidates.includes(T.id))return;p.vote=T.id}
+  }else return;
+  hostChanged();
+}
+// --- нічні підсумки ---
+function resolveNight(){
+  const g=S.game,N=g.night,al=alive(),by=r=>al.find(p=>p.role===r);
+  const blocked=new Set();const lover=by("lover");
+  if(lover&&N[lover.id]&&N[lover.id].visit){blocked.add(N[lover.id].visit);g.lastVisit=N[lover.id].visit}else g.lastVisit=null;
+  const ok=p=>p&&p.alive&&!blocked.has(p.id);
+  // мафія
+  const mafs=al.filter(p=>team(p)==="mafia"&&ok(p)),cnt={};mafs.forEach(p=>{const t=(N[p.id]||{}).kill;if(t)cnt[t]=(cnt[t]||0)+1});
+  let mt=null;const ids=Object.keys(cnt);
+  if(ids.length){const mx=Math.max(...Object.values(cnt)),top=ids.filter(i=>cnt[i]===mx);const don=mafs.find(p=>p.role==="don");
+    mt=top.length===1?top[0]:(don&&top.includes((N[don.id]||{}).kill)?N[don.id].kill:top[rnd(top.length)])}
+  const man=by("maniac"),mk=ok(man)?(N[man.id]||{}).mkill||null:null;
+  const doc=by("doctor");let heal=null;if(ok(doc)){heal=(N[doc.id]||{}).heal||null}
+  if(doc){g.lastHeal=heal;if(heal===doc.id)g.selfHealUsed=true}
+  const deaths=new Set();
+  if(mt&&mt!==heal)deaths.add(mt);
+  if(mk&&mk!==heal)deaths.add(mk);
+  const kam=by("kamikaze");
+  if(ok(kam)&&!g.kamikazeUsed&&N[kam.id]&&N[kam.id].boom){g.kamikazeUsed=true;const T=gp(N[kam.id].boom);deaths.add(kam.id);if(T&&T.alive&&(team(T)==="mafia"||T.role==="maniac"))deaths.add(T.id);log(`💥 Вночі пролунав вибух!`)}
+  // перевірки
+  const sh=by("sheriff");if(ok(sh)&&N[sh.id]&&N[sh.id].check){const T=gp(N[sh.id].check);sh.notes.push(`Ніч ${g.day+1}: ${T.name} — ${team(T)==="mafia"?"МАФІЯ 🔫":"не мафія"}`)}
+  const don=by("don");if(ok(don)&&N[don.id]&&N[don.id].check){const T=gp(N[don.id].check);don.notes.push(`Ніч ${g.day+1}: ${T.name} — ${T.role==="sheriff"?"КОМІСАР ⭐":"не комісар"}`)}
+  blocked.forEach(id=>{const p=gp(id);if(p&&p.alive&&!["civ"].includes(p.role))p.notes.push(`Ніч ${g.day+1}: вас відволікли — ваша нічна дія не спрацювала`)});
+  if(heal&&(heal===mt||heal===mk)&&doc)doc.notes.push(`Ніч ${g.day+1}: ви врятували ${gp(heal).name}!`);
+  const list=[...deaths].map(gp);list.forEach(p=>p.alive=false);
+  g.lastDeaths=list.map(p=>({id:p.id,name:p.name,role:g.reveal?p.role:null}));
+  g.night={};g.phase="morning";g.timerEnd=null;
+  log(list.length?`☀ Ранок. Цієї ночі загинули: ${list.map(p=>p.name+(g.reveal?` (${ROLES[p.role].name})`:"")).join(", ")}`:"☀ Ранок. Цієї ночі ніхто не загинув.");
+  if(!winCheck())hostChanged();
+}
+function winCheck(){
+  const g=S.game,al=alive(),m=al.filter(p=>team(p)==="mafia").length,man=al.some(p=>p.role==="maniac");
+  let w=null;
+  if(man&&al.length<=2)w="maniac";else if(m===0&&!man)w="town";else if(!man&&m>=al.length-m)w="mafia";
+  if(!w)return false;
+  g.winner=w;g.phase="end";g.timerEnd=null;log(`🏁 ${WIN_TXT[w]}!`);hostChanged();saveResult();return true;
+}
+function tally(){
+  const g=S.game,cnt={};alive().forEach(p=>{if(p.vote)cnt[p.vote]=(cnt[p.vote]||0)+1});
+  const ids=Object.keys(cnt);
+  if(!ids.length){log("Ніхто не проголосував — місто нікого не вигнало.");return outDone(null)}
+  log("Голоси: "+ids.sort((a,b)=>cnt[b]-cnt[a]).map(i=>`${gp(i).name} — ${cnt[i]}`).join(", "));
+  const mx=Math.max(...Object.values(cnt)),top=ids.filter(i=>cnt[i]===mx);
+  if(top.length>1){g.phase="tie";g.tied=top;log(`Нічия між: ${top.map(i=>gp(i).name).join(", ")}`);return hostChanged()}
+  outDone(top[0]);
+}
+function outDone(id){
+  const g=S.game;g.tied=null;g.candidates=null;g.players.forEach(p=>p.vote=null);g.timerEnd=null;
+  if(id){const p=gp(id);p.alive=false;g.lastOut={id,name:p.name,role:g.reveal?p.role:null};log(`⚖ Місто вигнало ${p.name}${g.reveal?` — ${ROLES[p.role].name}`:""}`)}else g.lastOut=null;
+  g.phase="dayResult";if(!winCheck())hostChanged();
+}
+const H={
+  start(){const g=S.game;if(!g.hostPlays)g.players=g.players.filter(p=>!p.isHost);
+    const n=g.players.length;if(n<4){if(!g.hostPlays)g.players.unshift(hostSelf());return toast("Потрібно щонайменше 4 гравці.")}
+    if(g.cfgAuto||!g.cfg)g.cfg=autoCfg(n);const e=cfgCheck(g.cfg,n);if(e){if(!g.hostPlays)g.players.unshift(hostSelf());return toast(e)}
+    const roles=rolesList(g.cfg);while(roles.length<n)roles.push("civ");const sh=shuffle(roles);
+    g.players.forEach((p,i)=>{p.role=sh[i];p.alive=true;p.ready=false;p.vote=null;p.notes=[]});
+    Object.assign(g,{phase:"roles",day:0,night:{},lastHeal:null,selfHealUsed:false,lastVisit:null,kamikazeUsed:false,lastDeaths:null,lastOut:null,winner:null,resultSaved:false,log:[]});S.saveStatus="";
+    log(`Ролі роздано. Мафіозі в місті: ${g.cfg.mafia+(g.cfg.don?1:0)}.`);hostChanged()},
+  night(){const g=S.game;g.phase="night";g.night={};g.timerEnd=null;g.players.forEach(p=>p.vote=null);log(`🌙 Ніч ${g.day+1}. Місто засинає…`);hostChanged()},
+  resolve(){resolveNight()},
+  day(){const g=S.game;g.day++;g.phase="day";g.candidates=null;g.players.forEach(p=>p.vote=null);log(`Ранок ${g.day}: обговорення та голосування.`);hostChanged()},
+  tally(){tally()},
+  revote(){const g=S.game;g.candidates=g.tied.slice();g.tied=null;g.phase="day";g.players.forEach(p=>p.vote=null);log(`Переголосування між: ${g.candidates.map(i=>gp(i).name).join(", ")}`);hostChanged()},
+  out(id){outDone(id)},nobody(){log("Місто нікого не вигнало.");outDone(null)},
+  kick(id){const g=S.game,p=gp(id);if(!p||p.isHost)return;g.players=g.players.filter(x=>x.id!==id);const c=S.conns[id];if(c){try{c.send({t:"kicked"});setTimeout(()=>c.close(),300)}catch(e){}}delete S.conns[id];hostChanged()},
+  timer(s){S.game.timerEnd=s?Date.now()+s*1000:null;hostChanged()},
+  end(){const g=S.game;g.winner=g.winner||"town";g.phase="end";log("Ведучий завершив гру.");hostChanged()},
+  again(){const g=S.game;Object.assign(g,{phase:"lobby",day:0,night:{},log:[],winner:null,lastDeaths:null,lastOut:null,tied:null,candidates:null,timerEnd:null,resultSaved:false});S.saveStatus="";
+    if(!gp(S.me.id))g.players.unshift(hostSelf());g.players.forEach(p=>{p.role=null;p.alive=true;p.ready=false;p.vote=null;p.notes=[]});hostChanged()},
+  cfg(k,v){const g=S.game;if(!g.cfg||g.cfgAuto)g.cfg=autoCfg(Math.max(4,lobbyCount()));g.cfgAuto=false;g.cfg[k]=v;hostChanged()},
+  auto(){S.game.cfgAuto=true;hostChanged()}
+};
+function hostSelf(){return{id:S.me.id,uid:myUid(),photo:myPhoto(),name:S.me.name,isHost:true,connected:true,role:null,alive:true,ready:false,vote:null,notes:[]}}
+function lobbyCount(){const g=S.game;return g.players.length-(g.hostPlays?0:1)}
+
+// ================= ГРАВЕЦЬ =================
+function clientJoin(code){
+  code=code.toUpperCase().replace(/[^A-Z0-9]/g,"");S.role="client";S.joinCode=code;S.status="Підключення до гри "+code+"…";S.err="";render();LS.set("mafia_client",{code});
+  loadPeer(()=>{if(!S.peer||S.peer.destroyed){S.peer=new Peer({debug:0});S.peer.on("open",connectHost);
+      S.peer.on("disconnected",()=>setTimeout(()=>{try{S.peer.reconnect()}catch(e){}},2000));
+      S.peer.on("error",e=>{if(e.type==="peer-unavailable"){S.status="";if(!S.view){S.err=`Гру з кодом ${S.joinCode} не знайдено. Перевірте код.`;render()}else{S.status="Ведучий недоступний, чекаю…";render();scheduleReconnect()}return}
+        if(/network|server-error|socket-error/.test(e.type)){S.status="Проблема зі зв'язком, пробую ще раз…";render();scheduleReconnect();return}console.warn(e)})}
+    else connectHost()});
+}
+function connectHost(){const c=S.peer.connect(PREFIX+S.joinCode,{reliable:true});S.conn=c;
+  c.on("open",()=>{S.status="";c.send({t:"join",id:S.me.id,name:S.me.name,uid:myUid(),photo:myPhoto()})});
+  c.on("data",m=>{if(m.t==="state"){S.view=m.v;S.clockOff=m.v.hostNow-Date.now();S.err="";render()}else if(m.t==="error"){if(!S.view){S.err=m.m;S.status="";render()}else toast(m.m)}else if(m.t==="kicked"){LS.del("mafia_client");S.view=null;S.role=null;S.err="Ведучий видалив вас із кімнати.";render()}});
+  c.on("close",()=>{if(S.role==="client"&&S.conn===c){S.status="З'єднання з ведучим втрачено. Перепідключаюся…";render();scheduleReconnect()}})}
+function scheduleReconnect(){clearTimeout(S.rt);S.rt=setTimeout(()=>{if(S.role!=="client")return;if(S.peer&&!S.peer.disconnected)connectHost();else scheduleReconnect()},3000)}
+function send(m){if(S.role==="host")hostHandle(S.me.id,m);else if(S.conn&&S.conn.open)S.conn.send(m);else toast("Немає з'єднання з ведучим.")}
+function leave(){if(S.role==="host"&&!confirm("Закрити кімнату? Гравці втратять зв'язок."))return;LS.del("mafia_host");LS.del("mafia_client");try{S.peer&&S.peer.destroy()}catch(e){}
+  Object.assign(S,{peer:null,conn:null,conns:{},role:null,view:null,game:null,status:"",err:""});history.replaceState(null,"",location.pathname+location.search);render()}
+
+// ================= ІНТЕРФЕЙС =================
+const shareLink=c=>location.href.split("#")[0]+"#"+c;
+const logo=big=>`<a class="logo${big?" big":""}" href="./mafia.html" data-a="home"><b>Мафія</b>${big?"":"<small>онлайн</small>"}</a>`;
+const av=p=>`<div class="av">${p.photo?`<img src="${esc(p.photo)}" alt="" referrerpolicy="no-referrer">`:esc((p.name||"?").trim()[0]||"?")}</div>`;
+function setDay(){document.body.classList.toggle("ingame",!!(S.view&&!S.overlay));const ph=S.view&&!S.overlay?S.view.phase:"";document.body.classList.toggle("day",["morning","day","tie","dayResult"].includes(ph)||(ph==="end"&&S.view.winner==="town"))}
+function render(){
+  const app=$("#app");setDay();
+  if(S.overlay){app.innerHTML=S.overlay==="rules"?rulesHTML():ratingHTML();return}
+  if(!S.role||(!S.view&&!S.status)){app.innerHTML=homeHTML();return}
+  if(!S.view){app.innerHTML=`<div class="topbar">${logo()}</div>${S.err?`<div class="err">${esc(S.err)}</div>`:""}<div class="card"><p>${esc(S.status)}</p><button class="sec" data-a="leave">Скасувати</button></div>`;return}
+  app.innerHTML=gameHTML(S.view);
+}
+function homeHTML(){
+  const saved=LS.get("mafia_host"),hash=(location.hash||"").slice(1).toUpperCase(),canResume=saved&&saved.game&&saved.me&&saved.me.id===S.me.id;
+  return `<section class="hero"><div>${logo(true)}
+  <p class="tagline">Місто засинає. Прокидається мафія…</p>
+  <p class="muted" style="max-width:52ch;font-size:17px">Класична «Мафія» онлайн для компанії: ролі роздає сайт, нічні ходи — таємно на телефонах, ведучий не потрібен.</p>
+  ${S.err?`<div class="err">${esc(S.err)}</div>`:""}
+  <div class="card ${hash?"accent":""}" style="margin-top:18px">${authHTML()}<label class="lbl" for="nm">Ваше ім'я</label><input id="nm" maxlength="24" placeholder="Як вас звати?" value="${esc(S.me.name)}" style="width:100%">
+  ${hash?`<p style="margin:14px 0 10px">Вас запросили до міста <b style="color:#ffb3b5;font-family:var(--fm)">${esc(hash)}</b></p><button data-a="joinHash" style="width:100%">Увійти до гри</button>`:""}</div>
+  <div class="join"><div class="card"><h2>Створити гру</h2><p class="muted">Ви станете ведучим кімнати (і можете грати). Не закривайте вкладку до кінця гри.</p><button data-a="create" style="width:100%">Створити кімнату</button>
+    ${canResume?`<button class="sec" data-a="resume" style="width:100%;margin-top:10px">Продовжити гру ${esc(saved.game.code)}</button>`:""}</div>
+    <div class="card"><h2>Приєднатися</h2><p class="muted">Введіть код від ведучого.</p><div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px"><input id="jc" maxlength="5" placeholder="КОД" value="${esc(hash)}" style="text-transform:uppercase;letter-spacing:.3em;width:100%"><button data-a="join">Увійти</button></div></div></div>
+  <div class="row" style="margin-top:16px"><button class="sec" data-a="overlay" data-o="rules">Правила і ролі</button><button class="sec" data-a="overlay" data-o="rating">🏆 Рейтинг</button><a href="./" style="text-decoration:none"><button class="sec">☢ Грати в Бункер</button></a></div>
+  </div><div class="deck" aria-hidden="true">${["don","sheriff","doctor","maniac"].map(r=>roleCard(r)).join("")}</div></section>`;
+}
+function playersGrid(v,opts){
+  return `<div class="grid">${v.players.map(p=>`<div class="pl ${p.alive?"":"dead"} ${p.id===v.me?"me":""} ${opts&&opts.mark&&opts.mark(p)?"target":""}">${av(p)}<div style="min-width:0"><div class="nm">${esc(p.name)}${p.alive?"":" ✝"}</div>
+  <div class="sub">${[p.role?`<span style="color:${ROLES[p.role].color}">${ROLES[p.role].icon} ${ROLES[p.role].name}</span>`:"",opts&&opts.sub?opts.sub(p):""].filter(Boolean).join(" · ")||"&nbsp;"}</div></div>${p.connected?"":'<span class="off" title="не в мережі"></span>'}</div>`).join("")}</div>`;
+}
+function pickBtns(v,list,act,chosen){return `<div class="grid">${list.map(p=>`<button class="pick ${chosen===p.id?"on":""}" data-a="act" data-k="${act}" data-id="${esc(p.id)}">${av(p)}<span>${esc(p.name)}${p.id===v.me?"<small>це ви</small>":""}</span></button>`).join("")}</div>`}
+function nightPanel(v){
+  const me=v.players.find(p=>p.id===v.me),N=v.myNight,r=v.myRole,al=v.players.filter(p=>p.alive);
+  if(!me||!me.alive)return`<div class="card"><p class="big">Ви загинули</p><p class="muted">Спостерігайте мовчки — мертві не підказують 🤫</p></div>`;
+  const others=al.filter(p=>p.id!==v.me);let h=`<div class="card accent"><span class="lbl">Ваш нічний хід · ${ROLES[r].icon} ${ROLES[r].name}</span>`;
+  const done=t=>`<p class="tag green" style="margin-top:10px">✓ ${t}</p>`;
+  if(r==="civ"||(r==="kamikaze"&&v.kamikazeUsed)){h+=`<p class="big">Місто спить…</p><p class="muted">Заплющте очі. Натисніть кнопку, щоб і ніхто не здогадався, що ви мирний.</p>${N.sleep?done("Ви спите"):`<button data-a="act" data-k="sleep">Заснути</button>`}`}
+  if(r==="mafia"||r==="don"){const mates=v.players.filter(p=>p.role&&(p.role==="mafia"||p.role==="don"));
+    h+=`<h3>Кого вбити?</h3><p class="muted">Мафіозі: ${mates.map(p=>`${esc(p.name)}${p.mafiaPick?` → <b style="color:#ffb3b5">${esc((v.players.find(x=>x.id===p.mafiaPick)||{}).name)}</b>`:" (обирає…)"}`).join(", ")}</p>${pickBtns(v,others.filter(p=>!(p.role==="mafia"||p.role==="don")),"kill",N.kill)}`;
+    if(r==="don")h+=`<h3 style="margin-top:16px">Перевірка Дона: хто комісар?</h3>${pickBtns(v,others,"check",N.check)}`}
+  if(r==="sheriff")h+=`<h3>Кого перевірити?</h3>${pickBtns(v,others,"check",N.check)}${N.check?done("Результат дізнаєтесь уранці"):""}`;
+  if(r==="doctor")h+=`<h3>Кого лікувати?</h3>${pickBtns(v,al.filter(p=>p.id!==v.lastHeal&&!(p.id===v.me&&v.selfHealUsed)),"heal",N.heal)}`;
+  if(r==="maniac")h+=`<h3>Кого вбити?</h3>${pickBtns(v,others,"mkill",N.mkill)}`;
+  if(r==="lover")h+=`<h3>До кого піти?</h3>${pickBtns(v,others.filter(p=>p.id!==v.lastVisit),"visit",N.visit)}`;
+  if(r==="kamikaze"&&!v.kamikazeUsed)h+=`<h3>Підірватися цієї ночі?</h3><p class="muted">Лише раз за гру. Якщо ціль — мафія чи маніяк, гинете обидва. Інакше гине тільки камікадзе.</p>${pickBtns(v,others,"boom",N.boom)}<button class="sec" style="margin-top:10px" data-a="act" data-k="boom" data-id="">${"boom" in N&&!N.boom?"✓ ":""}Не цієї ночі</button>`;
+  return h+`</div>`;
+}
+function gameHTML(v){
+  const isHost=S.role==="host",me=v.players.find(p=>p.id===v.me),al=v.players.filter(p=>p.alive);
+  let h=`<div class="topbar">${logo()}<div class="row"><span class="tag red">Кімната ${esc(v.code)}</span><button class="sec sm" data-a="overlay" data-o="rules">Ролі</button><button class="sec sm" data-a="overlay" data-o="rating">Рейтинг</button><button class="sec sm" data-a="leave">${isHost?"Закрити кімнату":"Вийти"}</button></div></div>`;
+  if(S.status)h+=`<div class="err">${esc(S.status)}</div>`;
+  if(v.phase==="lobby"){
+    h+=`<div class="card"><h2>Запросіть друзів</h2><div class="code">${[...v.code].map(c=>`<b>${esc(c)}</b>`).join("")}</div><p class="muted">Посилання відкривається з будь-якого пристрою:</p>
+    <div class="row"><input readonly id="lnk" value="${esc(shareLink(v.code))}" style="flex:1;min-width:200px"><button class="sec" data-a="copy">Копіювати</button></div></div>
+    <div class="card"><h2>Гравці (${v.players.length})</h2>${playersGrid(v,{sub:p=>[p.isHost?"ведучий":"",p.ranked?"у рейтингу":"гість"].filter(Boolean).join(" · ")})}
+    ${isHost?`<div class="row" style="margin-top:10px">${v.players.filter(p=>!p.isHost).map(p=>`<button class="sec sm" data-a="kick" data-id="${esc(p.id)}">Видалити ${esc(p.name)}</button>`).join("")}</div>`:""}</div>`;
+    if(isHost){const g=S.game,n=lobbyCount(),c=g.cfgAuto||!g.cfg?autoCfg(Math.max(4,n)):g.cfg,err=n>=4?cfgCheck(c,n):"";const civ=n-rolesList(c).length;
+      const chk=(k,label)=>`<label class="chk"><input type="checkbox" data-cfg="${k}" ${c[k]?"checked":""}> ${ROLES[k].icon} ${label}</label>`;
+      h+=`<div class="card accent"><h2>Налаштування</h2>${!myUid()?'<p class="err">Ви не увійшли через Google — гра не потрапить у рейтинг.</p>':""}
+      <div class="row" style="margin-bottom:10px"><label class="chk"><input type="checkbox" id="hp" ${g.hostPlays?"checked":""}> Ведучий теж грає</label><label class="chk"><input type="checkbox" id="rv" ${g.reveal?"checked":""}> Показувати роль загиблих</label></div>
+      <span class="lbl">Ролі ${g.cfgAuto?"(автоматично під кількість гравців)":""}</span>
+      <div class="row" style="margin-bottom:10px"><label class="chk">🔫 Мафія: <select data-cfgn="mafia">${[0,1,2,3,4,5].map(i=>`<option ${c.mafia===i?"selected":""}>${i}</option>`).join("")}</select></label>${chk("don","Дон")}${chk("sheriff","Комісар")}${chk("doctor","Лікар")}${chk("maniac","Маніяк")}${chk("lover","Повія")}${chk("kamikaze","Камікадзе")}${g.cfgAuto?"":`<button class="sec sm" data-a="auto">Авто</button>`}</div>
+      <p class="muted">Мирних жителів: <b>${Math.max(0,civ)}</b> · мафіозі: <b>${c.mafia+(c.don?1:0)}</b></p>
+      ${err?`<p class="err">${esc(err)}</p>`:""}<button data-a="start" ${n<4||err?"disabled":""}>Роздати ролі</button> ${n<4?'<span class="muted">Потрібно щонайменше 4 гравці</span>':""}</div>`}
+    else h+=`<p class="muted">Чекаємо, поки ведучий роздасть ролі…</p>`;
+    return h;
+  }
+  const PH={roles:["Роздача ролей","Подивіться свою роль так, щоб ніхто не бачив"],night:[`🌙 Ніч ${v.day+1}`,`Місто спить. Зробили хід: ${v.nightDone} з ${al.length}`],morning:[`☀ Ранок ${v.day+1}`,"Місто прокидається"],day:[`☀ День ${v.day}`,`Обговорення і голосування · проголосували ${al.filter(p=>p.vote).length} з ${al.length}`],tie:["⚖ Нічия","Ведучий вирішує"],dayResult:[`☀ День ${v.day}`,"Вирок міста"],end:["🏁 Кінець гри",""]}[v.phase]||["",""];
+  h+=`<div class="phase"><div><div class="t">${PH[0]}</div><div class="s">${PH[1]}${v.roleSet?` · у грі: ${[...new Set(v.roleSet)].map(r=>ROLES[r].icon).join(" ")} 🙂×${v.civCount}`:""}</div></div><div class="timer" id="tmr"></div></div>`;
+  if(v.phase==="roles"&&me){const open=S.ui.flipped;
+    h+=`<div class="card" style="text-align:center"><div class="flip ${open?"open":""}" data-a="flip"><div class="in"><div class="rc back"><div class="ic">🂠</div><div class="nm">Натисніть, щоб<br>побачити роль</div></div>${roleCard(v.myRole,"front")}</div></div>
+    ${open?`<p style="max-width:52ch;margin:0 auto 12px">${esc(ROLES[v.myRole].desc)}</p>${ROLES[v.myRole].team==="mafia"?`<p><b style="color:#ffb3b5">Ваша сім'я:</b> ${v.players.filter(p=>p.role==="mafia"||p.role==="don").map(p=>`${esc(p.name)} (${ROLES[p.role].name})`).join(", ")}</p>`:""}
+    ${me.ready?'<span class="tag green">✓ Готово — чекаємо інших</span>':'<button data-a="ready">Зрозуміло, сховати</button>'}`:""}
+    <p class="muted" style="margin-top:12px">Готові: ${v.players.filter(p=>p.ready).length} з ${v.players.length}</p></div>`}
+  if(v.phase==="night")h+=nightPanel(v);
+  if(v.phase==="morning"){h+=`<div class="card accent"><p class="big">${v.lastDeaths&&v.lastDeaths.length?"Цієї ночі загинули:":"Цієї ночі ніхто не загинув"}</p>${(v.lastDeaths||[]).map(d=>`<p style="font-size:20px">✝ <b>${esc(d.name)}</b>${d.role?` — ${ROLES[d.role].icon} ${ROLES[d.role].name}`:""}</p>`).join("")}</div>`}
+  if(v.notes.length&&v.phase!=="lobby")h+=`<div class="card"><span class="lbl">Таємні нотатки (бачите лише ви)</span><div class="notes">${v.notes.slice().reverse().map(n=>`<div>${esc(n)}</div>`).join("")}</div></div>`;
+  if(v.phase==="day"&&me&&me.alive){const c=al.filter(p=>p.id!==v.me&&(!v.candidates||v.candidates.includes(p.id)));
+    h+=`<div class="card accent"><span class="lbl">Кого вигнати з міста?${v.candidates?" (переголосування)":""}</span>${pickBtns(v,c,"vote",me.vote)}${me.vote?`<button class="sec sm" style="margin-top:10px" data-a="unvote">Забрати голос</button>`:""}</div>`}
+  if(v.phase==="tie")h+=`<div class="card"><p class="big">Нічия</p><p>Між: <b>${v.tied.map(id=>esc(v.players.find(p=>p.id===id).name)).join(", ")}</b>. Кожен має 30 секунд на виправдання, потім переголосування.</p></div>`;
+  if(v.phase==="dayResult")h+=`<div class="card accent"><p class="big">${v.lastOut?`Місто вигнало ${esc(v.lastOut.name)}`:"Місто нікого не вигнало"}</p>${v.lastOut&&v.lastOut.role?`<p style="font-size:20px">${ROLES[v.lastOut.role].icon} ${ROLES[v.lastOut.role].name}</p>`:""}</div>`;
+  if(v.phase==="end"){h+=`<div class="card accent win"><p class="lbl">Гру завершено</p><p class="big">${WIN_TXT[v.winner]}!</p>${isHost&&S.saveStatus?`<p class="tag ${S.saveStatus.startsWith("✓")?"green":"red"}">${esc(S.saveStatus)}</p>`:""}</div>`}
+  h+=`<div class="card"><h2>Мешканці міста</h2>${playersGrid(v,{mark:p=>v.phase==="day"&&me&&me.vote===p.id,sub:p=>{const n=v.phase==="day"||v.phase==="tie"?al.filter(x=>x.vote===p.id).length:0;return [p.vote?`голос → ${esc((v.players.find(x=>x.id===p.vote)||{}).name)}`:"",n?`<b style="color:#ffb3b5">проти: ${n}</b>`:"",v.phase==="roles"&&p.ready?"✓ готовий":"",v.phase==="end"&&p.role&&ROLES[p.role].team===v.winner?"🏆":""].filter(Boolean).join(" · ")}})}</div>`;
+  h+=`<div class="card"><h2>Хроніка</h2><div class="log">${v.log.slice().reverse().map(l=>`<div>${esc(l.m)}</div>`).join("")}</div></div>`;
+  if(isHost)h+=hostPanel(v);
+  return h;
+}
+function hostPanel(v){
+  const g=S.game;let b="";
+  if(g.phase==="roles")b=`<button data-a="night">Настає ніч</button>`;
+  if(g.phase==="night")b=`<button data-a="resolve">Завершити ніч зараз</button><span class="muted">Ніч закінчиться сама, коли всі зроблять хід</span>`;
+  if(g.phase==="morning")b=`<button data-a="day">Почати день</button>`;
+  if(g.phase==="day")b=`<button data-a="tally">Підрахувати голоси</button><button class="sec" data-a="nobody">Нікого не виганяти</button>`;
+  if(g.phase==="tie")b=`<button data-a="revote">Переголосувати</button>${g.tied.map(id=>`<button class="sec" data-a="out" data-id="${esc(id)}">Вигнати ${esc(gp(id).name)}</button>`).join("")}<button class="sec" data-a="nobody">Нікого</button>`;
+  if(g.phase==="dayResult")b=`<button data-a="night">Настає ніч</button>`;
+  if(g.phase==="end")b=`<button data-a="again">Нова гра з тими ж гравцями</button>`;
+  return `<div class="card accent"><h2>Панель ведучого</h2><div class="row" style="margin-bottom:12px">${b}${g.phase!=="end"?`<button class="sec" data-a="end">Завершити гру</button>`:""}</div>
+  <div class="row">Таймер: ${[[30,"30 с"],[60,"1 хв"],[120,"2 хв"],[0,"Стоп"]].map(([s,t])=>`<button class="sec sm" data-a="timer" data-s="${s}">${t}</button>`).join("")}</div></div>`;
+}
+function rulesHTML(){
+  const back=`<button class="sec" data-a="overlay" data-o="">← ${S.view?"Повернутися до гри":"На головну"}</button>`;
+  return `<div class="topbar">${logo()}${back}</div><h1 style="font-size:clamp(34px,6vw,56px);margin:0 0 16px;font-style:italic">Правила і ролі</h1>
+  <div class="card"><h2>Як грати</h2><ol class="rules">
+  <li>Ведучий створює кімнату, друзі заходять за посиланням. Сайт сам роздає ролі — кожен бачить лише свою.</li>
+  <li><b>Ніч.</b> Усі дивляться в телефон і роблять таємний хід: мафія обирає жертву, комісар перевіряє, лікар лікує… Мирні просто натискають «Заснути», щоб ніхто не здогадався за поведінкою.</li>
+  <li><b>Ранок.</b> Сайт оголошує, хто загинув уночі. Комісар і Дон бачать результати перевірок у «таємних нотатках».</li>
+  <li><b>День.</b> Обговорення, потім відкрите голосування: кого вигнати з міста. Нічия — виправдання по 30 секунд і переголосування; якщо знову нічия, ведучий може нікого не виганяти.</li>
+  <li>Ніч і день чергуються, доки одна зі сторін не переможе.</li></ol></div>
+  <div class="card"><h2>Хто перемагає</h2><ul class="rules"><li><b>Мирні</b> — коли в місті не лишилося мафії і маніяка.</li><li><b>Мафія</b> — коли мафіозі стільки ж або більше, ніж усіх інших (і маніяк мертвий).</li><li><b>Маніяк</b> — коли залишився сам-на-сам з одним гравцем.</li></ul></div>
+  <div class="card"><h2>Ролі</h2><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(250px,1fr))">${Object.keys(ROLES).map(r=>`<div class="pl" style="align-items:flex-start"><div style="font-size:34px">${ROLES[r].icon}</div><div><div class="nm" style="color:${ROLES[r].color}">${ROLES[r].name}</div><div style="font-size:14px">${esc(ROLES[r].desc)}</div></div></div>`).join("")}</div></div>
+  <div class="card"><h2>Порядок нічних дій</h2><p>Спершу діє Повія (блокує обраного гравця), потім мафія і маніяк обирають жертв, лікар рятує від їхніх пострілів (але не від вибуху камікадзе), а Комісар і Дон отримують результати перевірок. Якщо мафіозі обрали різних жертв — гине та, за кого більше голосів; при нічиї вирішує Дон.</p></div>
+  <div class="row">${back}</div>`;
+}
+function ratingHTML(){
+  const r=S.rating||{loading:true},me=myUid(),back=`<button class="sec" data-a="overlay" data-o="">← ${S.view?"Повернутися до гри":"На головну"}</button>`;
+  let h=`<div class="topbar">${logo()}${back}</div><h1 style="font-size:clamp(34px,6vw,56px);margin:0 0 6px;font-style:italic">Рейтинг мафії</h1><p class="muted" style="margin-bottom:18px">Перемога — коли виграла ваша сторона. Рахуються гравці, які увійшли через Google.</p>`;
+  if(r.loading)return h+`<div class="card"><p class="muted">Завантаження…</p></div>`;if(r.err)return h+`<div class="err">${esc(r.err)}</div>`;
+  if(!r.rows.length)h+=`<div class="card"><p>Поки що жодної партії в рейтингу.</p></div>`;
+  else h+=`<div class="card"><div class="ptable"><table><thead><tr><th>#</th><th>Гравець</th><th>Ігор</th><th>Перемог</th><th>%</th></tr></thead><tbody>${r.rows.map((x,i)=>`<tr style="${x.uid===me?"color:#ffb3b5":""}"><td>${i<3?["🥇","🥈","🥉"][i]:i+1}</td><td>${x.photo?`<img src="${esc(x.photo)}" alt="" width="24" height="24" referrerpolicy="no-referrer" style="border-radius:50%;vertical-align:middle;margin-right:8px">`:""}${esc(x.name)}</td><td>${x.games}</td><td>${x.wins}</td><td>${Math.round(x.wins/x.games*100)}%</td></tr>`).join("")}</tbody></table></div></div>`;
+  if(r.recent&&r.recent.length)h+=`<div class="card"><h2>Останні партії</h2><div class="log">${r.recent.map(x=>`<div>${esc(x.at&&x.at.toDate?x.at.toDate().toLocaleDateString("uk-UA",{day:"numeric",month:"long"}):"")} · ${esc(String(x.catastrophe).replace("Мафія: ",""))} · переможці: ${esc((x.players||[]).filter(p=>p.won).map(p=>p.name).join(", "))}</div>`).join("")}</div></div>`;
+  return h+`<div class="row">${back}</div>`;
+}
+// --- таймер ---
+setInterval(()=>{const el=$("#tmr");if(!el||!S.view)return;const e=S.view.timerEnd;if(!e){el.textContent="";return}const l=Math.max(0,Math.round((e-(Date.now()+S.clockOff))/1000));el.textContent=`${Math.floor(l/60)}:${String(l%60).padStart(2,"0")}`},250);
+// --- події ---
+function needName(){const el=$("#nm"),n=(el?el.value:S.me.name).trim();if(!n){toast("Введіть своє ім'я");el&&el.focus();return false}S.me.name=n.slice(0,24);LS.set("bunker_name",S.me.name);return true}
+document.addEventListener("change",e=>{const t=e.target;
+  if(t.id==="hp"){S.game.hostPlays=t.checked;hostChanged()}
+  if(t.id==="rv"){S.game.reveal=t.checked;hostChanged()}
+  if(t.dataset&&t.dataset.cfg)H.cfg(t.dataset.cfg,t.checked);
+  if(t.dataset&&t.dataset.cfgn)H.cfg(t.dataset.cfgn,+t.value)});
+document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.id==="jc")$('[data-a="join"]').click()});
+document.addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(!b)return;const a=b.dataset.a,d=b.dataset;
+  switch(a){
+    case"home":e.preventDefault();if(!S.role){S.overlay=null;render()}break;
+    case"create":if(needName()){S.err="";hostCreate(mkCode(),false)}break;
+    case"resume":{const s=LS.get("mafia_host");if(!s)return;S.game=s.game;S.me.name=s.me.name;hostCreate(s.game.code,true);break}
+    case"join":{if(!needName())return;const c=($("#jc").value||"").trim();if(c.length<4)return toast("Введіть код кімнати");clientJoin(c);break}
+    case"joinHash":if(needName())clientJoin(location.hash.slice(1));break;
+    case"leave":if(!S.view&&S.role==="client"){try{S.peer&&S.peer.destroy()}catch(_){}S.peer=null;S.role=null;S.status="";render();return}leave();break;
+    case"copy":{const l=$("#lnk");(navigator.clipboard?navigator.clipboard.writeText(l.value):Promise.reject()).then(()=>toast("Посилання скопійовано")).catch(()=>{l.select();document.execCommand("copy");toast("Посилання скопійовано")});break}
+    case"login":fbLogin();break;case"logout":FB.auth&&FB.auth.signOut();break;
+    case"overlay":S.overlay=d.o||null;if(S.overlay==="rating")loadRating();render();scrollTo(0,0);break;
+    case"flip":S.ui.flipped=!S.ui.flipped;render();break;
+    case"ready":S.ui.flipped=false;send({t:"ready"});break;
+    case"act":if(d.k==="vote")send({t:"vote",target:d.id});else send({t:"night",a:d.k,target:d.id===undefined||d.id===""?null:d.id});break;
+    case"unvote":send({t:"vote",target:null});break;
+    case"kick":H.kick(d.id);break;case"start":H.start();break;case"auto":H.auto();break;
+    case"night":H.night();break;case"resolve":if(confirm("Завершити ніч? Хто не встиг — пропускає хід."))H.resolve();break;
+    case"day":H.day();break;case"tally":H.tally();break;case"revote":H.revote();break;
+    case"out":H.out(d.id);break;case"nobody":H.nobody();break;case"timer":H.timer(+d.s);break;
+    case"end":if(confirm("Завершити гру зараз?"))H.end();break;case"again":H.again();break;
+  }});
+// --- атмосфера: нічне місто і дощ ---
+(function sky(){const svg=$("#sky");if(!svg)return;const W=1600,H=440;svg.setAttribute("viewBox",`0 0 ${W} ${H}`);
+  const layer=(base,vr,col,wp)=>{let x=-10,d=`M0 ${H}`,w="";while(x<W+20){const bw=50+Math.random()*120,bh=base+Math.random()*vr,top=H-bh;
+      d+=` L${x|0} ${top|0} L${(x+bw)|0} ${top|0}`;if(Math.random()<.2){d+=` L${(x+bw*.45)|0} ${top|0} L${(x+bw*.5)|0} ${(top-40-Math.random()*50)|0} L${(x+bw*.55)|0} ${top|0}`}
+      for(let wy=top+12;wy<H-12;wy+=20)for(let wx=x+8;wx<x+bw-10;wx+=14)if(Math.random()<wp)w+=`<rect x="${wx|0}" y="${wy|0}" width="6" height="9" fill="${Math.random()<.85?"#ffd27a":"#e5484d"}" opacity="${(.3+Math.random()*.5).toFixed(2)}"/>`;
+      x+=bw+2}return`<path d="${d} L${W} ${H}Z" fill="${col}"/>${w}`};
+  svg.innerHTML=`<defs><linearGradient id="f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".9"/></linearGradient></defs>`+layer(150,180,"#141625",0)+layer(70,160,"#0b0c14",.05)+`<rect width="${W}" height="${H}" fill="url(#f)"/>`})();
+(function rain(){const c=$("#rain");if(!c||(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches))return;const x=c.getContext&&c.getContext("2d");if(!x)return;let W,H,P=[];
+  const size=()=>{W=c.width=innerWidth;H=c.height=innerHeight;P=Array.from({length:Math.min(160,Math.round(W*H/9000))},()=>({x:Math.random()*W,y:Math.random()*H,l:8+Math.random()*16,v:7+Math.random()*7}))};
+  addEventListener("resize",size);size();
+  (function t(){x.clearRect(0,0,W,H);x.strokeStyle="rgba(170,190,255,.22)";x.lineWidth=1;x.beginPath();for(const p of P){x.moveTo(p.x,p.y);x.lineTo(p.x-2,p.y+p.l);p.y+=p.v;p.x-=.6;if(p.y>H){p.y=-20;p.x=Math.random()*W}}x.stroke();requestAnimationFrame(t)})()})();
+// --- старт ---
+render();
+fbInit().then(()=>{const c=LS.get("mafia_client"),hash=(location.hash||"").slice(1).toUpperCase();if(!S.role&&c&&c.code&&S.me.name&&(!hash||hash===c.code))clientJoin(c.code)});
+// для тестів
+window.__M={S,H,hostConn,hostHandle,resolveNight,viewFor,send,render};
+}
+</script>
+</body>
+</html>

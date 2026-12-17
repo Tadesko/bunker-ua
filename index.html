@@ -260,7 +260,7 @@ function fbInit(){
     return new Promise(res=>{let first=true;FB.auth.onAuthStateChanged(u=>{FB.user=u;
       if(!S.role){S.me.id=u?u.uid:LOCAL_ID;if(u&&!LS.get("bunker_name")&&u.displayName){S.me.name=u.displayName.slice(0,24);LS.set("bunker_name",S.me.name)}}
       if(!S.role||S.overlay)render();if(first){first=false;res()}})});
-  }).catch(e=>{console.warn("Firebase недоступний",e)});
+  }).catch(e=>{FB.failed=true;console.warn("Firebase недоступний",e);if(!S.role)render()});
 }
 function fbLogin(){
   if(!FB.auth)return toast("Вхід зараз недоступний. Спробуйте оновити сторінку.");
@@ -270,7 +270,7 @@ function fbLogin(){
 function fbLogout(){if(FB.auth)FB.auth.signOut()}
 function authHTML(){
   if(!FB_CONFIG)return"";
-  if(!FB.auth)return`<p class="muted" style="margin-bottom:12px">Завантаження входу…</p>`;
+  if(!FB.auth)return FB.failed?"":`<p class="muted" style="margin-bottom:12px">Завантаження входу…</p>`;
   if(FB.user){const u=FB.user;return`<div class="row" style="justify-content:space-between;margin-bottom:14px"><div class="row">${myPhoto()?`<img src="${esc(myPhoto())}" alt="" width="36" height="36" style="border-radius:50%;border:2px solid var(--acc)" referrerpolicy="no-referrer">`:""}<div><b>${esc(u.displayName||u.email||"Гравець")}</b><br><span class="tag green">ігри йдуть у рейтинг</span></div></div><button class="sec sm" data-a="logout">Вийти</button></div>`}
   return`<div style="margin-bottom:14px"><button data-a="login" style="width:100%;background:#fff;color:#1f1f1f;box-shadow:none">Увійти через Google</button><p class="muted" style="font-size:14px;margin:8px 0 0">Щоб ваші ігри та перемоги потрапляли в рейтинг. Можна грати й без входу.</p></div>`;
 }
@@ -289,7 +289,7 @@ function loadRating(){
   S.rating={loading:true};
   FB.db.collection("games").orderBy("at","desc").limit(1000).get().then(snap=>{
     const by={},recent=[];
-    snap.docs.forEach((d,i)=>{const x=d.data();if(i<10)recent.push(x);(x.players||[]).forEach(p=>{if(!p.uid)return;const r=by[p.uid]||(by[p.uid]={uid:p.uid,name:p.name,photo:p.photo,games:0,wins:0});if(!r.seen){r.name=p.name;r.photo=p.photo;r.seen=1}r.games++;if(p.won)r.wins++})});
+    snap.docs.map(d=>d.data()).filter(x=>!String(x.catastrophe||"").startsWith("Мафія")).forEach((x,i)=>{if(i<10)recent.push(x);(x.players||[]).forEach(p=>{if(!p.uid)return;const r=by[p.uid]||(by[p.uid]={uid:p.uid,name:p.name,photo:p.photo,games:0,wins:0});if(!r.seen){r.name=p.name;r.photo=p.photo;r.seen=1}r.games++;if(p.won)r.wins++})});
     const rows=Object.values(by).sort((a,b)=>b.wins-a.wins||(b.wins/b.games)-(a.wins/a.games)||b.games-a.games);
     S.rating={rows,recent,total:snap.size};if(S.overlay==="rating")render();
   }).catch(e=>{S.rating={err:"Не вдалося завантажити рейтинг: "+(e.code||e.message)};if(S.overlay==="rating")render()});
@@ -529,7 +529,7 @@ function homeHTML(){
     ${canResume?`<button class="sec" data-a="resume" style="width:100%;margin-top:10px">Продовжити гру ${esc(saved.game.code)}</button>`:""}</div>
     <div class="card"><h2>Приєднатися</h2><p class="muted">Введіть код, який надіслав ведучий.</p><div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px"><input id="jc" maxlength="5" placeholder="КОД" value="${esc(hashCode)}" style="text-transform:uppercase;width:100%;letter-spacing:.3em;min-width:0"><button data-a="join">Увійти</button></div></div>
   </div>
-  <div class="row" style="margin-top:16px"><button class="sec" data-a="overlay" data-o="rules">Правила гри</button><button class="sec" data-a="overlay" data-o="cards">Усі картки та катастрофи</button>${FB_CONFIG?'<button class="sec" data-a="overlay" data-o="rating">🏆 Рейтинг</button>':""}</div>
+  <div class="row" style="margin-top:16px"><button class="sec" data-a="overlay" data-o="rules">Правила гри</button><button class="sec" data-a="overlay" data-o="cards">Усі картки та катастрофи</button>${FB_CONFIG?'<button class="sec" data-a="overlay" data-o="rating">🏆 Рейтинг</button>':""}<a href="./mafia.html" style="text-decoration:none"><button class="sec">🎩 Грати в Мафію</button></a></div>
   </div><div class="vault">${VAULT}</div></section>`;
 }
 function gameHTML(v){
