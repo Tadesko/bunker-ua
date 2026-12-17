@@ -110,6 +110,68 @@ label.chk{display:flex;gap:10px;align-items:center;padding:8px 10px;border:1px s
 label.chk input{min-height:0;width:20px;height:20px;accent-color:var(--red)}
 @media(max-width:600px){.logo b{font-size:32px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.card{padding:15px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}#rain{display:none}}
+/* ===== анімації подій ===== */
+#fx{position:fixed;inset:0;z-index:80;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;cursor:pointer;overflow:hidden;background:rgba(4,5,10,.95)}
+#fx.on{display:flex;animation:fxIn .4s ease both}#fx.out{animation:fxOut .55s ease forwards}
+@keyframes fxIn{from{opacity:0}to{opacity:1}}@keyframes fxOut{to{opacity:0;visibility:hidden}}
+#fx .kick{font:600 14px var(--fl);letter-spacing:.42em;text-transform:uppercase;color:var(--red);position:relative;z-index:3;animation:rise .6s .2s ease both}
+#fx .ttl{position:relative;z-index:3;font:italic 900 clamp(40px,8vw,96px)/1.02 var(--fh);color:#fff;text-shadow:0 0 30px rgba(229,72,77,.6),4px 4px 0 var(--red2);animation:slam .8s .3s cubic-bezier(.2,1.4,.4,1) both}
+#fx .sub{position:relative;z-index:3;font:16px/1.6 var(--fm);color:#d8d3cb;margin-top:12px;max-width:56ch;animation:rise .6s 1s ease both}
+#fx .skip{position:absolute;bottom:18px;left:0;right:0;font:12px var(--fm);color:#5f5c6a;z-index:5}
+@keyframes slam{0%{transform:scale(2.4);opacity:0;filter:blur(10px)}60%{transform:scale(.96);opacity:1;filter:none}100%{transform:scale(1)}}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+/* роздача ролей */
+#fx .fan{position:relative;width:200px;height:260px;margin-bottom:26px;z-index:3}
+#fx .fan .rc{position:absolute;inset:0;width:180px;height:250px;animation:deal 1.6s cubic-bezier(.3,1.2,.4,1) both}
+#fx .fan .rc.back{background:repeating-linear-gradient(45deg,#1a0709 0 10px,#2a0b0e 10px 20px)}
+@keyframes deal{0%{transform:translateY(-60vh) rotate(-30deg);opacity:0}60%{opacity:1}100%{transform:translateX(var(--x)) rotate(var(--r))}}
+/* ніч: заплющуються очі, сходить місяць */
+#fx.night{background:radial-gradient(ellipse at 50% 30%,#141a33,#04050a 70%)}
+#fx .lid{position:absolute;left:0;right:0;height:52%;background:#000;z-index:4;pointer-events:none}
+#fx .lid.t{top:0;transform:translateY(-100%);animation:lidT 3.4s 1.2s ease-in-out forwards;border-radius:0 0 50% 50%/0 0 30% 30%}
+#fx .lid.b{bottom:0;transform:translateY(100%);animation:lidB 3.4s 1.2s ease-in-out forwards;border-radius:50% 50% 0 0/30% 30% 0 0}
+@keyframes lidT{0%{transform:translateY(-100%)}55%,100%{transform:translateY(0)}}
+@keyframes lidB{0%{transform:translateY(100%)}55%,100%{transform:translateY(0)}}
+#fx .bigmoon{position:absolute;left:50%;top:60%;width:min(44vmin,320px);aspect-ratio:1;margin-left:calc(min(44vmin,320px)/-2);border-radius:50%;background:radial-gradient(circle at 38% 38%,#fffbe8,#e8e0c4 45%,#a8a189);box-shadow:0 0 90px 30px rgba(230,225,200,.25),0 0 200px 80px rgba(122,167,255,.15);animation:moonUp 3s cubic-bezier(.2,.8,.2,1) forwards;z-index:1}
+@keyframes moonUp{from{transform:translateY(60vh)}to{transform:translateY(-38vh)}}
+/* світанок */
+#fx.dawn{background:linear-gradient(180deg,#1b1420 0%,#5a2a1c 55%,#e98a3a 100%);animation:fxIn .4s ease both}
+#fx .sun{position:absolute;left:50%;bottom:-30vmin;width:60vmin;aspect-ratio:1;margin-left:-30vmin;border-radius:50%;background:radial-gradient(circle,#fff3c9,#ffc65a 55%,#ff8a2a);box-shadow:0 0 140px 60px rgba(255,170,60,.45);animation:sunUp 3.2s cubic-bezier(.2,.8,.2,1) forwards;z-index:1}
+@keyframes sunUp{to{transform:translateY(-34vh)}}
+#fx .dead{position:relative;z-index:3;display:flex;flex-direction:column;gap:10px;margin-top:18px}
+#fx .dead div{font:italic 900 clamp(24px,4vw,40px) var(--fh);color:#fff;text-shadow:0 2px 14px rgba(0,0,0,.8);background:rgba(10,6,12,.62);border:1px solid rgba(255,255,255,.15);padding:10px 26px;border-radius:6px;animation:rise .6s ease both}
+#fx .dead small{display:block;font:500 15px var(--fl);letter-spacing:.14em;text-transform:uppercase;font-style:normal}
+/* вирок */
+#fx.verdict{background:radial-gradient(circle at 50% 50%,#2a0a0d,#05050a 70%)}
+#fx .flash{position:absolute;inset:0;background:#fff;opacity:0;animation:flash .5s .9s ease-out;z-index:2;pointer-events:none}
+@keyframes flash{0%{opacity:.85}100%{opacity:0}}
+#fx .vrole{position:relative;z-index:3;width:170px;height:240px;margin-top:18px;perspective:900px}
+#fx .vrole .rc{width:100%;height:100%;animation:vflip 1s 1.6s cubic-bezier(.2,.8,.2,1) both}
+@keyframes vflip{0%{transform:rotateY(90deg);opacity:0}100%{transform:none;opacity:1}}
+/* перемога */
+#fx.win{background:radial-gradient(circle at 50% 40%,var(--wc,#e5484d) -40%,#05050a 65%)}
+#fx .conf{position:absolute;top:-10vh;width:10px;height:16px;z-index:2;pointer-events:none;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(120vh) rotate(720deg)}}
+#fx .winners{position:relative;z-index:3;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:18px}
+#fx .winners span{font:600 16px var(--fb);background:rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.25);padding:6px 12px;border-radius:4px;animation:rise .5s ease both}
+/* банер */
+#callout{position:fixed;left:50%;top:24%;z-index:70;transform:translateX(-50%);pointer-events:none;text-align:center;display:none;padding:22px 40px;background:radial-gradient(closest-side,rgba(0,0,0,.8),rgba(0,0,0,.45) 60%,transparent)}
+#callout.on{display:block;animation:callout 2.1s ease forwards}
+#callout b{display:block;font:italic 900 clamp(40px,8vw,90px)/1 var(--fh);color:#fff;text-shadow:0 0 30px rgba(229,72,77,.7),4px 4px 0 var(--red2)}
+#callout span{display:inline-block;margin-top:10px;font:14px var(--fm);color:#eee;background:rgba(0,0,0,.6);padding:6px 12px;border-radius:3px}
+#callout.gold b{text-shadow:0 0 30px rgba(255,190,110,.7),4px 4px 0 #8a5a12}
+@keyframes callout{0%{opacity:0;transform:translateX(-50%) scale(1.8)}15%{opacity:1;transform:translateX(-50%) scale(1)}80%{opacity:1;transform:translateX(-50%)}100%{opacity:0;transform:translateX(-50%) translateY(-30px)}}
+/* дрібні */
+.pl.dying{animation:dying 1.6s ease both}
+@keyframes dying{0%{filter:none;opacity:1;box-shadow:0 0 0 2px var(--red),0 0 40px var(--red)}100%{filter:grayscale(1);opacity:.45}}
+.pl.popin{animation:popIn .5s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes popIn{0%{transform:scale(.6);opacity:0}100%{transform:none;opacity:1}}
+button.pick.chosen{animation:chosen .6s ease}
+@keyframes chosen{0%{transform:scale(.92)}50%{transform:scale(1.06);box-shadow:0 0 30px var(--red)}100%{transform:none}}
+.newlog{animation:logIn .8s ease both}
+@keyframes logIn{0%{opacity:0;transform:translateX(-16px);color:#fff}100%{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){#callout.on{animation:none;opacity:1}}
+
 </style>
 </head>
 <body>
@@ -118,6 +180,7 @@ label.chk input{min-height:0;width:20px;height:20px;accent-color:var(--red)}
 <canvas id="rain" aria-hidden="true"></canvas>
 <div class="wrap" id="app"></div>
 <div id="toast" class="toast" style="display:none"></div>
+<div id="fx" role="dialog" aria-live="polite"></div><div id="callout" aria-live="polite"></div>
 <script>
 {
 // ================= Утиліти =================
@@ -389,6 +452,8 @@ function render(){
   if(!S.role||(!S.view&&!S.status)){app.innerHTML=homeHTML();return}
   if(!S.view){app.innerHTML=`<div class="topbar">${logo()}</div>${S.err?`<div class="err">${esc(S.err)}</div>`:""}<div class="card"><p>${esc(S.status)}</p><button class="sec" data-a="leave">Скасувати</button></div>`;return}
   app.innerHTML=gameHTML(S.view);
+  try{animateDiff(S.pv,S.view)}catch(e){console.warn(e)}
+  S.pv=S.view;
 }
 function homeHTML(){
   const saved=LS.get("mafia_host"),hash=(location.hash||"").slice(1).toUpperCase(),canResume=saved&&saved.game&&saved.me&&saved.me.id===S.me.id;
@@ -405,7 +470,7 @@ function homeHTML(){
   </div><div class="deck" aria-hidden="true">${["don","sheriff","doctor","maniac"].map(r=>roleCard(r)).join("")}</div></section>`;
 }
 function playersGrid(v,opts){
-  return `<div class="grid">${v.players.map(p=>`<div class="pl ${p.alive?"":"dead"} ${p.id===v.me?"me":""} ${opts&&opts.mark&&opts.mark(p)?"target":""}">${av(p)}<div style="min-width:0"><div class="nm">${esc(p.name)}${p.alive?"":" ✝"}</div>
+  return `<div class="grid">${v.players.map(p=>`<div class="pl ${p.alive?"":"dead"} ${p.id===v.me?"me":""} ${opts&&opts.mark&&opts.mark(p)?"target":""}" data-pid="${esc(p.id)}">${av(p)}<div style="min-width:0"><div class="nm">${esc(p.name)}${p.alive?"":" ✝"}</div>
   <div class="sub">${[p.role?`<span style="color:${ROLES[p.role].color}">${ROLES[p.role].icon} ${ROLES[p.role].name}</span>`:"",opts&&opts.sub?opts.sub(p):""].filter(Boolean).join(" · ")||"&nbsp;"}</div></div>${p.connected?"":'<span class="off" title="не в мережі"></span>'}</div>`).join("")}</div>`;
 }
 function pickBtns(v,list,act,chosen){return `<div class="grid">${list.map(p=>`<button class="pick ${chosen===p.id?"on":""}" data-a="act" data-k="${act}" data-id="${esc(p.id)}">${av(p)}<span>${esc(p.name)}${p.id===v.me?"<small>це ви</small>":""}</span></button>`).join("")}</div>`}
@@ -500,6 +565,46 @@ function ratingHTML(){
   if(r.recent&&r.recent.length)h+=`<div class="card"><h2>Останні партії</h2><div class="log">${r.recent.map(x=>`<div>${esc(x.at&&x.at.toDate?x.at.toDate().toLocaleDateString("uk-UA",{day:"numeric",month:"long"}):"")} · ${esc(String(x.catastrophe).replace("Мафія: ",""))} · переможці: ${esc((x.players||[]).filter(p=>p.won).map(p=>p.name).join(", "))}</div>`).join("")}</div></div>`;
   return h+`<div class="row">${back}</div>`;
 }
+// ===== анімації подій =====
+const RM=!!(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches);
+const FX={q:[],busy:false,t:[]};
+function fxRun(job){FX.q.push(job);if(!FX.busy)fxNext()}
+function fxNext(){const job=FX.q.shift(),el=$("#fx");if(!job){FX.busy=false;return}
+  FX.busy=true;el.className="on "+(job.cls||"");if(job.style)el.setAttribute("style",job.style);else el.removeAttribute("style");
+  el.innerHTML=job.html+`<div class="skip">торкніться, щоб пропустити</div>`;FX.t.forEach(clearTimeout);FX.t=[];if(job.start)job.start(el);FX.t.push(setTimeout(fxHide,RM?Math.min(job.ms,1800):job.ms))}
+function fxHide(){const el=$("#fx");if(!FX.busy)return;FX.t.forEach(clearTimeout);FX.t=[];el.classList.add("out");setTimeout(()=>{el.className="";el.innerHTML="";FX.busy=false;fxNext()},500)}
+function callout(big,small,cls){const c=$("#callout");c.className="";void c.offsetWidth;c.innerHTML=`<b>${esc(big)}</b>${small?`<span>${esc(small)}</span>`:""}`;c.className="on "+(cls||"");clearTimeout(c._t);c._t=setTimeout(()=>c.className="",2200)}
+function dealFx(v){const xs=[-90,-45,0,45,90],rs=[-18,-9,0,9,18];
+  fxRun({ms:4200,html:`<div class="fan">${xs.map((x,i)=>`<div class="rc back" style="--x:${x}px;--r:${rs[i]}deg;animation-delay:${i*.12}s"><div class="ic">🂠</div></div>`).join("")}</div><div class="kick">Тасуємо колоду</div><div class="ttl">Роздача ролей</div><div class="sub">Подивіться свою роль так, щоб ніхто не бачив</div>`})}
+function nightFx(v){fxRun({ms:4600,cls:"night",html:`<div class="bigmoon"></div><div class="kick" style="color:#9fb6ff">Ніч ${v.day+1}</div><div class="ttl">Місто засинає…</div><div class="sub">Заплющте очі. Прокидаються ті, хто діє вночі.</div><div class="lid t"></div><div class="lid b"></div>`})}
+function dawnFx(v){const d=v.lastDeaths||[];
+  fxRun({ms:4200+d.length*700,cls:"dawn",html:`<div class="sun"></div><div class="kick" style="color:#ffe1b0">Ранок</div><div class="ttl" style="text-shadow:0 4px 24px rgba(0,0,0,.6)">Місто прокидається</div>
+   <div class="dead">${d.length?d.map((x,i)=>`<div style="animation-delay:${1.6+i*.7}s">✝ ${esc(x.name)}${x.role?`<small style="color:${ROLES[x.role].color}">${ROLES[x.role].icon} ${ROLES[x.role].name}</small>`:""}</div>`).join(""):`<div style="animation-delay:1.6s">Цієї ночі всі живі</div>`}</div>`})}
+function verdictFx(v){const o=v.lastOut;
+  fxRun({ms:o?5200:3200,cls:"verdict",html:`<div class="flash"></div><div class="kick">Вирок міста</div><div class="ttl">${o?esc(o.name):"Ніхто"}</div><div class="sub">${o?"залишає місто":"місто нікого не вигнало"}</div>${o&&o.role?`<div class="vrole">${roleCard(o.role)}</div>`:""}`})}
+function winFx(v){const col={town:"#d8b25a",mafia:"#e5484d",maniac:"#c77dff"}[v.winner];const ws=v.players.filter(p=>p.role&&ROLES[p.role].team===v.winner);
+  let conf="";if(!RM)for(let i=0;i<70;i++)conf+=`<i class="conf" style="left:${Math.random()*100}%;background:${i%3?col:"#fff"};animation-duration:${2.5+Math.random()*3}s;animation-delay:${Math.random()*1.5}s;opacity:${.5+Math.random()*.5}"></i>`;
+  fxRun({ms:7000,cls:"win",style:`--wc:${col}`,html:`${conf}<div class="kick" style="color:#fff">Гру завершено</div><div class="ttl">${esc(WIN_TXT[v.winner])}!</div><div class="winners">${ws.map((p,i)=>`<span style="animation-delay:${1+i*.2}s">${ROLES[p.role].icon} ${esc(p.name)}</span>`).join("")}</div>`})}
+function animateDiff(prev,v){
+  if(!prev||prev.code!==v.code)return;
+  const pp=id=>prev.players.find(x=>x.id===id);
+  if(v.phase==="lobby")v.players.forEach(p=>{if(!pp(p.id)){const r=document.querySelector(`.pl[data-pid="${CSS.escape(p.id)}"]`);r&&r.classList.add("popin")}});
+  const ll=v.log.length&&prev.log.length?v.log[v.log.length-1].t!==prev.log[prev.log.length-1].t:v.log.length>prev.log.length;
+  if(ll){const d=document.querySelector(".log div");d&&d.classList.add("newlog")}
+  v.players.forEach(p=>{const o=pp(p.id);if(o&&o.alive&&!p.alive){const r=document.querySelector(`.pl[data-pid="${CSS.escape(p.id)}"]`);r&&r.classList.add("dying")}});
+  // мій вибір уночі / голос
+  const mk=v.myNight||{},ok=prev.myNight||{};Object.keys(mk).forEach(k=>{if(mk[k]&&mk[k]!==ok[k]){const b=document.querySelector(`button.pick[data-k="${k}"][data-id="${CSS.escape(mk[k])}"]`);b&&b.classList.add("chosen")}});
+  const me=v.players.find(p=>p.id===v.me),pm=me&&pp(me.id);if(me&&me.vote&&pm&&pm.vote!==me.vote){const b=document.querySelector(`button.pick[data-k="vote"][data-id="${CSS.escape(me.vote)}"]`);b&&b.classList.add("chosen")}
+  if(prev.phase===v.phase&&!(v.phase==="day"&&!prev.candidates&&v.candidates))return;
+  if(v.phase==="roles")dealFx(v);
+  else if(v.phase==="night")nightFx(v);
+  else if(v.phase==="morning")dawnFx(v);
+  else if(v.phase==="day")callout(v.candidates?"Переголосування":`День ${v.day}`,v.candidates?"Лише між тими, хто набрав порівну":"Обговорення і голосування","gold");
+  else if(v.phase==="tie")callout("Нічия","30 секунд на виправдання кожному");
+  else if(v.phase==="dayResult")verdictFx(v);
+  else if(v.phase==="end"){if(prev.phase==="dayResult"||prev.phase==="day"||prev.phase==="tie")verdictFx(Object.assign({},v,{lastOut:v.lastOut}));if(prev.phase==="night")dawnFx(v);winFx(v)}
+}
+document.addEventListener("click",e=>{if(e.target.closest("#fx"))fxHide()});
 // --- таймер ---
 setInterval(()=>{const el=$("#tmr");if(!el||!S.view)return;const e=S.view.timerEnd;if(!e){el.textContent="";return}const l=Math.max(0,Math.round((e-(Date.now()+S.clockOff))/1000));el.textContent=`${Math.floor(l/60)}:${String(l%60).padStart(2,"0")}`},250);
 // --- події ---
